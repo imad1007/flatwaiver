@@ -75,7 +75,7 @@ export function HeroDemo({ className }: { className?: string }) {
 
   return (
     <div ref={ref} className={className} data-stage={stage}>
-      <BrowserFrame url="flatwaiver.app/waivers/editor">
+      <BrowserFrame url="flatwaiver.com/waivers/editor">
         <div className="grid h-60 grid-cols-5 text-[10px]">
           {/* ── Left: PDF scan layer ⇄ editor blocks layer ── */}
           <div className="relative col-span-3 border-r border-border">

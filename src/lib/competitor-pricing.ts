@@ -1,34 +1,34 @@
-export const COMPETITOR_PRICING_CHECKED_ON = "September 10, 2026";
-export const SMARTWAIVER_PRICING_NOTICE = "Smartwaiver announced new pricing effective October 8, 2026.";
+/**
+ * Single "Checked on" date for every competitor price on the marketing site
+ * (homepage chart, comparison table and their footnotes). Update it only after
+ * re-verifying the prices below against each source.
+ */
+export const PRICING_CHECKED_AT = "September 10, 2026";
+
+export const SMARTWAIVER_PRICING_FOOTNOTE =
+  "Smartwaiver prices reflect their pricing effective October 8, 2026.";
 export const SMARTWAIVER_ANNOUNCEMENT_URL = "https://support.smartwaiver.com/hc/en-us/articles/48619421464845-Smartwaiver-Subscription-Pricing-Update-Overview-FAQs";
 
-// Only tiers with verified allowances participate in volume comparisons.
-const verifiedSmartwaiverPlans = [
-  { name: "Basic", monthlyWaivers: 100, monthlyUsd: 19 },
-  { name: "Growth", monthlyWaivers: 200, monthlyUsd: 37 },
-  { name: "Starter", monthlyWaivers: 300, monthlyUsd: 55 },
-  { name: "Professional", monthlyWaivers: 600, monthlyUsd: 105 },
-  { name: "Business", monthlyWaivers: 1_000, monthlyUsd: 155 },
-  { name: "Premium", monthlyWaivers: 2_500, monthlyUsd: 199 },
-] as const;
+/** Volume used for the comparison table's "N waivers/month costs" column. */
+export const TABLE_VOLUME = 1_000;
+
+/**
+ * Smartwaiver pricing effective October 8, 2026 (announced September 8, 2026).
+ * Only tiers with verified allowances participate in volume comparisons.
+ */
 export const SMARTWAIVER_PRICING = {
-  current: {
-    checkedOn: "2026-09-10",
-    announcedOn: null,
-    effectiveFrom: null, // Original start date not verified; do not invent it.
-    effectiveThrough: "2026-10-07",
-    plans: verifiedSmartwaiverPlans,
-    premierMonthlyUsd: 270,
-  },
-  announced: {
-    checkedOn: "2026-09-10",
-    announcedOn: "2026-09-08",
-    effectiveFrom: "2026-10-08",
-    plans: verifiedSmartwaiverPlans.map((plan, index) => ({
-      ...plan, monthlyUsd: [22, 41, 60, 110, 160, 205][index],
-    })),
-    premierMonthlyUsd: 280,
-  },
+  announcedOn: "2026-09-08",
+  effectiveFrom: "2026-10-08",
+  plans: [
+    { name: "Basic", monthlyWaivers: 100, monthlyUsd: 22 },
+    { name: "Growth", monthlyWaivers: 200, monthlyUsd: 41 },
+    { name: "Starter", monthlyWaivers: 300, monthlyUsd: 60 },
+    { name: "Professional", monthlyWaivers: 600, monthlyUsd: 110 },
+    { name: "Business", monthlyWaivers: 1_000, monthlyUsd: 160 },
+    { name: "Premium", monthlyWaivers: 2_500, monthlyUsd: 205 },
+  ],
+  // Premier's allowance is unverified, so it is excluded from `plans`.
+  premierMonthlyUsd: 280,
 } as const;
 
 export interface PublishedPlan {
@@ -44,13 +44,25 @@ export interface PublishedCompetitorPricing {
   plans?: readonly PublishedPlan[];
 }
 
+const WAIVERFILE_PLANS = [
+  { monthlyWaivers: 150, monthlyUsd: 19 },
+  { monthlyWaivers: 400, monthlyUsd: 49 },
+  { monthlyWaivers: 700, monthlyUsd: 89 },
+  { monthlyWaivers: 1_300, monthlyUsd: 149 },
+  { monthlyWaivers: 4_000, monthlyUsd: 249 },
+] as const;
+
+/**
+ * The table and the slider chart both read from this list, and every
+ * tier-priced summary below is derived from `plans`, so the two can't disagree.
+ */
 export const PUBLISHED_COMPETITOR_PRICING = [
   {
     name: "Smartwaiver",
     sourceUrl: "https://www.smartwaiver.com/pricing",
-    priceSummary: "$19-$199 verified volume tiers (through Oct 7)",
-    thousandSummary: "$155/mo",
-    plans: SMARTWAIVER_PRICING.current.plans,
+    priceSummary: `${priceRange(SMARTWAIVER_PRICING.plans)} verified volume tiers`,
+    thousandSummary: monthlyCostLabel(SMARTWAIVER_PRICING.plans, TABLE_VOLUME),
+    plans: SMARTWAIVER_PRICING.plans,
   },
   {
     name: "WaiverForever",
@@ -61,15 +73,9 @@ export const PUBLISHED_COMPETITOR_PRICING = [
   {
     name: "WaiverFile",
     sourceUrl: "https://www.waiverfile.com/Pricing.aspx",
-    priceSummary: "$19–$249 by monthly volume",
-    thousandSummary: "$149/mo",
-    plans: [
-      { monthlyWaivers: 150, monthlyUsd: 19 },
-      { monthlyWaivers: 400, monthlyUsd: 49 },
-      { monthlyWaivers: 700, monthlyUsd: 89 },
-      { monthlyWaivers: 1_300, monthlyUsd: 149 },
-      { monthlyWaivers: 4_000, monthlyUsd: 249 },
-    ],
+    priceSummary: `${priceRange(WAIVERFILE_PLANS)} by monthly volume`,
+    thousandSummary: monthlyCostLabel(WAIVERFILE_PLANS, TABLE_VOLUME),
+    plans: WAIVERFILE_PLANS,
   },
 ] as const satisfies readonly PublishedCompetitorPricing[];
 
@@ -90,4 +96,14 @@ export function publishedPlanCost(
   if (!Number.isFinite(monthlyWaivers) || monthlyWaivers < 0) return null;
   const covering = plans.filter((plan) => monthlyWaivers <= plan.monthlyWaivers);
   return covering.length ? Math.min(...covering.map((plan) => plan.monthlyUsd)) : null;
+}
+
+function priceRange(plans: readonly PublishedPlan[]): string {
+  const prices = plans.map((plan) => plan.monthlyUsd);
+  return `$${Math.min(...prices)}–$${Math.max(...prices)}`;
+}
+
+function monthlyCostLabel(plans: readonly PublishedPlan[], volume: number): string {
+  const cost = publishedPlanCost(plans, volume);
+  return cost === null ? "Not verified" : `$${cost}/mo`;
 }

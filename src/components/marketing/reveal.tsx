@@ -5,8 +5,10 @@ import { cn } from "@/lib/utils";
 
 /**
  * Scroll-in reveal: fades/slides children up when they enter the viewport.
- * DOM-attribute driven (no state), one-shot, respects prefers-reduced-motion
- * via the global media query that zeroes transition durations.
+ * DOM-attribute driven (no state), one-shot. Children are server-rendered; the
+ * hidden state is pure CSS (`.fw-reveal` in globals.css) that only touches
+ * opacity/transform and only applies under prefers-reduced-motion:
+ * no-preference, so reduced-motion users see content immediately.
  */
 export function Reveal({
   children,
@@ -40,11 +42,7 @@ export function Reveal({
       ref={ref}
       data-visible="false"
       style={delay ? { transitionDelay: `${delay}ms` } : undefined}
-      className={cn(
-        "translate-y-6 opacity-0 transition-all duration-700 ease-out",
-        "data-[visible=true]:translate-y-0 data-[visible=true]:opacity-100",
-        className
-      )}
+      className={cn("fw-reveal", className)}
     >
       {children}
     </div>

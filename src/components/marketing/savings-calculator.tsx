@@ -3,24 +3,26 @@
 import { useState } from "react";
 import {
   COMPARABLE_COMPETITORS,
-  COMPETITOR_PRICING_CHECKED_ON,
+  PRICING_CHECKED_AT,
   publishedPlanCost,
-  SMARTWAIVER_PRICING,
-  SMARTWAIVER_PRICING_NOTICE,
+  SMARTWAIVER_PRICING_FOOTNOTE,
 } from "@/lib/competitor-pricing";
 import { APP } from "@/lib/config";
 
 const OUR_PRICE = APP.priceMonthlyUsd;
 const MIN_VOLUME = 100;
 const MAX_VOLUME = 1_000;
-const CHART_MAX = 160;
+// Tallest bar = the most expensive covering plan at the top of the slider.
+const CHART_MAX = Math.max(
+  OUR_PRICE,
+  ...COMPARABLE_COMPETITORS.map((c) => publishedPlanCost(c.plans, MAX_VOLUME) ?? 0),
+);
 
 export function SavingsCalculator() {
-  const [schedule, setSchedule] = useState<"current" | "announced">("current");
   const [volume, setVolume] = useState(1_000);
   const estimates = COMPARABLE_COMPETITORS.map((competitor) => ({
     name: competitor.name,
-    cost: publishedPlanCost(competitor.name === "Smartwaiver" ? SMARTWAIVER_PRICING[schedule].plans : competitor.plans, volume),
+    cost: publishedPlanCost(competitor.plans, volume),
   }));
   const yearlyDifferences = estimates.filter((estimate): estimate is typeof estimate & { cost: number } => estimate.cost !== null).map((estimate) =>
     Math.max(0, Math.round((estimate.cost - OUR_PRICE) * 12)),
@@ -34,7 +36,6 @@ export function SavingsCalculator() {
 
   return (
     <div className="rounded-2xl border border-border bg-card p-4 shadow-card sm:p-8">
-      <label className="mb-4 block text-xs">Smartwaiver pricing period <select aria-label="Smartwaiver pricing period" value={schedule} onChange={(event) => setSchedule(event.target.value as "current" | "announced")} className="ml-2 max-w-full rounded border bg-background p-1"><option value="current">Current — through October 7, 2026</option><option value="announced">Announced — from October 8, 2026</option></select></label>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <label htmlFor="volume-slider" className="text-sm font-medium">
           Waivers you collect per month
@@ -104,7 +105,9 @@ export function SavingsCalculator() {
             <span className="font-mono tabular-nums">
               {minYearlyDifference === maxYearlyDifference
                 ? `$${maxYearlyDifference.toLocaleString()}`
-                : `$${minYearlyDifference.toLocaleString()}–$${maxYearlyDifference.toLocaleString()}`}
+                : minYearlyDifference === 0
+                  ? `up to $${maxYearlyDifference.toLocaleString()}`
+                  : `$${minYearlyDifference.toLocaleString()}–$${maxYearlyDifference.toLocaleString()}`}
             </span>{" "}
             less over 12 months at the selected monthly rates.
           </span>
@@ -116,12 +119,11 @@ export function SavingsCalculator() {
         )}
       </div>
 
-      <p className="mt-3 text-center text-xs">{SMARTWAIVER_PRICING_NOTICE} Announced on September 8, 2026. Effective from October 8, 2026 at the applicable billing date. Enterprise is unaffected.</p>
       <p className="mt-3 text-center text-[11px] text-muted-foreground/70">
-        Uses the lowest published monthly plan that covers this volume; no
-        interpolation. Excludes annual discounts, taxes, add-ons, overages, and
-        feature differences. Checked on {COMPETITOR_PRICING_CHECKED_ON}. {APP.name}
-        is ${OUR_PRICE}/month at any volume.
+        {SMARTWAIVER_PRICING_FOOTNOTE} Checked on {PRICING_CHECKED_AT}. Uses the
+        lowest published monthly plan that covers this volume; no interpolation.
+        Excludes annual discounts, taxes, add-ons, overages, and feature
+        differences. {APP.name} is ${OUR_PRICE}/month at any volume.
       </p>
     </div>
   );

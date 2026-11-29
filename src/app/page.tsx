@@ -25,7 +25,7 @@ import { SavingsCalculator } from "@/components/marketing/savings-calculator";
 import {
   ConvertMockup,
   EvidenceCard,
-  PhoneMockup,
+  EvidencePageMockup,
   QrChip,
 } from "@/components/marketing/mockups";
 import { IndustriesSection, MobileSigningSection } from "@/components/marketing/homepage-sections";
@@ -36,9 +36,10 @@ import { formatPostDate } from "@/lib/blog";
 import { getAllBlogListItems, type BlogListItem } from "@/lib/blog-merge";
 import { APP } from "@/lib/config";
 import {
-  COMPETITOR_PRICING_CHECKED_ON,
-  SMARTWAIVER_PRICING_NOTICE,
+  PRICING_CHECKED_AT,
+  SMARTWAIVER_PRICING_FOOTNOTE,
   PUBLISHED_COMPETITOR_PRICING,
+  TABLE_VOLUME,
 } from "@/lib/competitor-pricing";
 
 // ISR so newly published posts flow into the homepage "Guides" section (and
@@ -137,7 +138,7 @@ const PRICING_CHECKLIST = [
   "Unlimited storage — records kept forever",
   "AI PDF conversion",
   "Kiosk mode, QR codes & signing links",
-  "Court-ready evidence on every signature",
+  "Tamper-evident audit trail on every signature",
   "Search & CSV export, never paywalled",
   "Email copies for signers & owners",
 ];
@@ -202,6 +203,13 @@ export default async function LandingPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }}
       />
+      {/* Without JS the reveal observer never runs: show everything. */}
+      <noscript
+        dangerouslySetInnerHTML={{
+          __html:
+            "<style>.fw-reveal{opacity:1!important;transform:none!important}.fw-draw path{stroke-dasharray:none!important;stroke-dashoffset:0!important}</style>",
+        }}
+      />
       <MarketingHeader />
       <main className="flex-1 overflow-x-clip">
         <Hero />
@@ -216,6 +224,7 @@ export default async function LandingPage() {
           <Bento />
           <WhyWeBuiltThis />
           <Testimonials />
+          <FounderNote />
           <Pricing />
           <Guides posts={posts} />
           <Faq />
@@ -351,7 +360,7 @@ function Hero() {
           <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
               <ShieldCheck className="size-3.5 text-success" />
-              Court-ready records
+              Tamper-evident records
             </span>
             <span className="inline-flex items-center gap-1.5">
               <BadgeCheck className="size-3.5 text-success" />
@@ -422,6 +431,25 @@ function HowItWorks() {
             </Reveal>
           ))}
         </div>
+
+        {/* Supporting detail for step 2 (AI PDF import) */}
+        <Reveal className="mt-8">
+          <div className="grid items-center gap-6 rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6 md:grid-cols-2">
+            <ConvertMockup className="justify-center py-2" />
+            <ul className="space-y-2.5">
+              {[
+                "Legal wording preserved character-for-character",
+                "Signer fields detected automatically",
+                "You review every clause before anything goes live",
+              ].map((b) => (
+                <li key={b} className="flex items-start gap-2.5 text-sm">
+                  <Check className="mt-0.5 size-4 shrink-0 text-success" />
+                  {b}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Reveal>
       </div>
     </section>
   );
@@ -451,7 +479,9 @@ function Comparison() {
                   <tr className="border-b border-border text-muted-foreground">
                     <th className="px-5 py-3.5 font-medium"></th>
                     <th className="px-5 py-3.5 font-medium">Monthly price</th>
-                    <th className="px-5 py-3.5 font-medium">1,000 waivers/month costs</th>
+                    <th className="px-5 py-3.5 font-medium">
+                      {TABLE_VOLUME.toLocaleString("en-US")} waivers/month costs
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -473,7 +503,7 @@ function Comparison() {
               </table>
               <div className="space-y-2 px-5 pb-4 pt-2 text-xs text-muted-foreground/70">
                 <p>
-                  Checked on {COMPETITOR_PRICING_CHECKED_ON}. {SMARTWAIVER_PRICING_NOTICE} Announced on September 8, 2026. Effective from October 8, 2026 at the applicable billing date. Smartwaiver figures in this table use current rates through October 7; Enterprise is unaffected.
+                  {SMARTWAIVER_PRICING_FOOTNOTE} Checked on {PRICING_CHECKED_AT}.
                   Plans and features differ; taxes, discounts, add-ons, and
                   overages are excluded.
                 </p>
@@ -497,6 +527,28 @@ function Comparison() {
                 </p>
               </div>
             </div>
+
+            {/* Migration offer */}
+            <div className="mt-4 rounded-2xl border border-border bg-card p-5 shadow-card">
+              <h3 className="font-bold">On Smartwaiver Business or Premium?</h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                Send us your current waiver PDF and we&apos;ll set up your{" "}
+                {APP.name} template for you — free. Your existing records stay
+                exportable from Smartwaiver.
+              </p>
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+                <Button render={<Link href="/signup" />}>
+                  Start free 14-day trial
+                  <ArrowRight className="size-4" />
+                </Button>
+                <Link
+                  href="/blog/switch-from-smartwaiver"
+                  className="text-sm font-semibold text-primary underline underline-offset-4 hover:opacity-80"
+                >
+                  Read the migration guide
+                </Link>
+              </div>
+            </div>
           </Reveal>
         </div>
       </div>
@@ -506,42 +558,11 @@ function Comparison() {
 
 function Features() {
   return (
-    <section className="space-y-24 py-20">
-      {/* 1 — AI import */}
+    <section className="py-20">
+      {/* AI import now lives in How it works; signing options in the
+          "Sign anywhere" section. This row covers stored records only. */}
       <FeatureRow
-        eyebrow="AI PDF import"
-        title="Your waiver, digital in 5 minutes"
-        body="Upload your existing PDF. AI converts it into a signable form. Review, publish, done. No rebuilding from scratch."
-        bullets={[
-          "Legal wording preserved character-for-character",
-          "Signer fields detected automatically",
-          "You review every clause before anything goes live",
-        ]}
-        visual={<ConvertMockup className="justify-center" />}
-      />
-
-      {/* 2 — Sign anywhere */}
-      <FeatureRow
-        flip
-        eyebrow="Sign anywhere"
-        title="Send a link, print a QR, or run a kiosk"
-        body="Send a link, print a QR code, or run kiosk mode on a front-desk tablet. Works on any phone, no app."
-        bullets={[
-          "Mobile-first signing page your customers finish in seconds",
-          "Kiosk mode auto-resets for the next person in line",
-          "No accounts, no downloads, no friction",
-        ]}
-        visual={
-          <div className="flex items-center justify-center gap-6">
-            <PhoneMockup />
-            <QrChip className="hidden -rotate-3 sm:flex" />
-          </div>
-        }
-      />
-
-      {/* 3 — Court-ready records */}
-      <FeatureRow
-        eyebrow="Court-ready records"
+        eyebrow="Tamper-evident records"
         title="Signed waiver storage, search and retrieval"
         body="Every signature is stored with timestamp, IP, consent record, and a SHA-256 integrity hash, locked to the exact waiver version signed. Search and export anytime."
         bullets={[
@@ -550,8 +571,8 @@ function Features() {
           "Tamper-evident PDF with a built-in evidence page",
         ]}
         visual={
-          <div className="flex justify-center py-4">
-            <EvidenceCard className="rotate-1 sm:scale-125" />
+          <div className="flex justify-center py-2">
+            <EvidencePageMockup className="rotate-1" />
           </div>
         }
       />
@@ -755,7 +776,7 @@ function WhyWeBuiltThis() {
             </p>
             <p className="mt-3 text-base leading-relaxed text-muted-foreground">
               So we built the version we&apos;d want at our own front desk: the
-              waiver you already use, digital in minutes, evidence-grade forever
+              waiver you already use, digital in minutes, tamper-evident, forever
               — for one flat price that never moves.
             </p>
             <Button className="mt-6" size="lg" render={<Link href="/signup" />}>
@@ -786,6 +807,42 @@ function Testimonials() {
             </figure>
           ))}
         </div>
+      </div>
+    </section>
+  );
+}
+
+/** Direct line to the founder. Real contact only — no testimonials or stats. */
+function FounderNote() {
+  return (
+    <section aria-labelledby="founder-heading" className="pt-4 pb-4">
+      <div className="mx-auto max-w-2xl px-4 sm:px-6">
+        <Reveal>
+          <div className="flex flex-col items-start gap-4 rounded-2xl border border-border bg-card p-5 shadow-card sm:flex-row sm:items-center sm:p-6">
+            <span
+              aria-hidden
+              className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-lg font-bold text-brand-600 dark:text-brand-300"
+            >
+              I
+            </span>
+            <div className="min-w-0">
+              <h2 id="founder-heading" className="font-bold">
+                Imad, founder of {APP.name}
+              </h2>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                Built and supported by the founder. Email me directly — I reply
+                within 24 hours.
+              </p>
+              <a
+                href={`mailto:${APP.supportEmail}`}
+                className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-primary underline underline-offset-4 hover:opacity-80"
+              >
+                <Mail className="size-3.5" aria-hidden />
+                {APP.supportEmail}
+              </a>
+            </div>
+          </div>
+        </Reveal>
       </div>
     </section>
   );
@@ -905,7 +962,7 @@ function FinalCta() {
             <Link2 className="size-3.5" /> Link, QR & kiosk included
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="size-3.5" /> Court-ready records
+            <ShieldCheck className="size-3.5" /> Tamper-evident records
           </span>
         </div>
       </div>

@@ -17,7 +17,7 @@ import { APP } from "@/lib/config";
 export const metadata: Metadata = {
   title: `Security & Evidence | ${APP.name}`,
   description:
-    "How FlatWaiver keeps signed waivers court-ready: tamper-evident SHA-256 hashes, immutable records, database-level isolation, encryption, and your unconditional right to export.",
+    "How FlatWaiver keeps signed waivers tamper-evident: SHA-256 integrity hashes, immutable records, database-level isolation, encryption, and your unconditional right to export.",
 };
 
 const TRUST_CHIPS = [
