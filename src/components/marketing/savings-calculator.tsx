@@ -120,8 +120,8 @@ export function SavingsCalculator() {
       <p className="mt-3 text-center text-[11px] text-muted-foreground/70">
         Uses the lowest published monthly plan that covers this volume; no
         interpolation. Excludes annual discounts, taxes, add-ons, overages, and
-        feature differences. Checked on {COMPETITOR_PRICING_CHECKED_ON}. {APP.name}
-        is ${OUR_PRICE}/month at any volume.
+        feature differences. Checked on {COMPETITOR_PRICING_CHECKED_ON}.{" "}
+        {APP.name} is ${OUR_PRICE}/month at any volume.
       </p>
     </div>
   );
