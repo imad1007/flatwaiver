@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 export function BrowserFrame({
   children,
   className,
-  url = "flatwaiver.app",
+  url = "flatwaiver.com",
 }: {
   children: React.ReactNode;
   className?: string;
@@ -34,7 +34,7 @@ export function BrowserFrame({
 /** Mini two-pane waiver builder (hero visual). */
 export function BuilderMockup({ className }: { className?: string }) {
   return (
-    <BrowserFrame className={className} url="flatwaiver.app/waivers/editor">
+    <BrowserFrame className={className} url="flatwaiver.com/waivers/editor">
       <div className="grid grid-cols-5 text-[10px]">
         {/* Editor pane */}
         <div className="col-span-3 space-y-2 border-r border-border p-3">
