@@ -505,6 +505,28 @@ function Comparison() {
                 </p>
               </div>
             </div>
+
+            {/* Migration offer */}
+            <div className="mt-4 rounded-2xl border border-border bg-card p-5 shadow-card">
+              <h3 className="font-bold">On Smartwaiver Business or Premium?</h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                Send us your current waiver PDF and we&apos;ll set up your{" "}
+                {APP.name} template for you — free. Your existing records stay
+                exportable from Smartwaiver.
+              </p>
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+                <Button render={<Link href="/signup" />}>
+                  Start free 14-day trial
+                  <ArrowRight className="size-4" />
+                </Button>
+                <Link
+                  href="/blog/switch-from-smartwaiver"
+                  className="text-sm font-semibold text-primary underline underline-offset-4 hover:opacity-80"
+                >
+                  Read the migration guide
+                </Link>
+              </div>
+            </div>
           </Reveal>
         </div>
       </div>
