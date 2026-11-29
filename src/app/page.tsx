@@ -35,9 +35,10 @@ import { formatPostDate } from "@/lib/blog";
 import { getAllBlogListItems, type BlogListItem } from "@/lib/blog-merge";
 import { APP } from "@/lib/config";
 import {
-  COMPETITOR_PRICING_CHECKED_ON,
-  SMARTWAIVER_PRICING_NOTICE,
+  PRICING_CHECKED_AT,
+  SMARTWAIVER_PRICING_FOOTNOTE,
   PUBLISHED_COMPETITOR_PRICING,
+  TABLE_VOLUME,
 } from "@/lib/competitor-pricing";
 
 // ISR so newly published posts flow into the homepage "Guides" section (and
@@ -437,7 +438,9 @@ function Comparison() {
                   <tr className="border-b border-border text-muted-foreground">
                     <th className="px-5 py-3.5 font-medium"></th>
                     <th className="px-5 py-3.5 font-medium">Monthly price</th>
-                    <th className="px-5 py-3.5 font-medium">1,000 waivers/month costs</th>
+                    <th className="px-5 py-3.5 font-medium">
+                      {TABLE_VOLUME.toLocaleString("en-US")} waivers/month costs
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -459,7 +462,7 @@ function Comparison() {
               </table>
               <div className="space-y-2 px-5 pb-4 pt-2 text-xs text-muted-foreground/70">
                 <p>
-                  Checked on {COMPETITOR_PRICING_CHECKED_ON}. {SMARTWAIVER_PRICING_NOTICE} Announced on September 8, 2026. Effective from October 8, 2026 at the applicable billing date. Smartwaiver figures in this table use current rates through October 7; Enterprise is unaffected.
+                  {SMARTWAIVER_PRICING_FOOTNOTE} Checked on {PRICING_CHECKED_AT}.
                   Plans and features differ; taxes, discounts, add-ons, and
                   overages are excluded.
                 </p>
