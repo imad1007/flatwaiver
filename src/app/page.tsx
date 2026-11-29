@@ -124,7 +124,7 @@ const PRICING_CHECKLIST = [
   "Unlimited storage — records kept forever",
   "AI PDF conversion",
   "Kiosk mode, QR codes & signing links",
-  "Court-ready evidence on every signature",
+  "Tamper-evident audit trail on every signature",
   "Search & CSV export, never paywalled",
   "Email copies for signers & owners",
 ];
@@ -338,7 +338,7 @@ function Hero() {
           <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
               <ShieldCheck className="size-3.5 text-success" />
-              Court-ready records
+              Tamper-evident records
             </span>
             <span className="inline-flex items-center gap-1.5">
               <BadgeCheck className="size-3.5 text-success" />
@@ -528,9 +528,9 @@ function Features() {
         }
       />
 
-      {/* 3 — Court-ready records */}
+      {/* 3 — Tamper-evident records */}
       <FeatureRow
-        eyebrow="Court-ready records"
+        eyebrow="Tamper-evident records"
         title="Signed waiver storage, search and retrieval"
         body="Every signature is stored with timestamp, IP, consent record, and a SHA-256 integrity hash, locked to the exact waiver version signed. Search and export anytime."
         bullets={[
@@ -744,7 +744,7 @@ function WhyWeBuiltThis() {
             </p>
             <p className="mt-3 text-base leading-relaxed text-muted-foreground">
               So we built the version we&apos;d want at our own front desk: the
-              waiver you already use, digital in minutes, evidence-grade forever
+              waiver you already use, digital in minutes, tamper-evident, forever
               — for one flat price that never moves.
             </p>
             <Button className="mt-6" size="lg" render={<Link href="/signup" />}>
@@ -894,7 +894,7 @@ function FinalCta() {
             <Link2 className="size-3.5" /> Link, QR & kiosk included
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="size-3.5" /> Court-ready records
+            <ShieldCheck className="size-3.5" /> Tamper-evident records
           </span>
         </div>
       </div>

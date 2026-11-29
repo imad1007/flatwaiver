@@ -45,7 +45,7 @@ export const SUPPORT_FAQS: {
   {
     q: "How is my data kept secure?",
     a: "All data is encrypted in transit and at rest. Each signed waiver is rendered once and stamped with a SHA-256 integrity hash, records are append-only so they can't be silently edited, and every organization's data is isolated at the database level. It's built to hold up as a system of record.",
-    link: { href: "/security", label: "How we keep records court-ready" },
+    link: { href: "/security", label: "How we keep records tamper-evident" },
   },
 ];
 

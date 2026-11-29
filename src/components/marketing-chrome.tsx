@@ -89,7 +89,7 @@ export function MarketingFooter() {
             </Link>
             <p className="mt-3 max-w-xs text-sm text-muted-foreground">
               Unlimited digital waivers for ${APP.priceMonthlyUsd}/month, flat.
-              Court-ready records, no per-signature fees, ever.
+              Tamper-evident records, no per-signature fees, ever.
             </p>
             <p className="mt-4 text-xs text-muted-foreground/70">
               Electronic signatures recognized under the ESIGN Act and UETA. Not

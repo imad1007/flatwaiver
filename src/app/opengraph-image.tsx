@@ -55,7 +55,7 @@ export default function OpengraphImage() {
           Unlimited digital waivers. ${APP.priceMonthlyUsd}/month, flat.
         </div>
         <div style={{ display: "flex", marginTop: 24, fontSize: 30, color: "#9CA3AF" }}>
-          Court-ready records · No per-signature fees, ever
+          Tamper-evident records · No per-signature fees, ever
         </div>
       </div>
     ),

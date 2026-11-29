@@ -131,7 +131,7 @@ export function DemoSandbox() {
               </div>
               <p className="mt-3 flex items-start gap-1.5 border-t border-border/60 pt-3 text-xs text-muted-foreground">
                 <BadgeCheck className="mt-0.5 size-3.5 shrink-0 text-success" />
-                In the real product, this moment produces a court-ready PDF with a
+                In the real product, this moment produces a tamper-evident PDF with a
                 SHA-256 integrity hash, locked to the exact waiver version signed.
               </p>
             </div>
