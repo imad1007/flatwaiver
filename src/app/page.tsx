@@ -203,6 +203,7 @@ export default async function LandingPage() {
           <Bento />
           <WhyWeBuiltThis />
           <Testimonials />
+          <FounderNote />
           <Pricing />
           <Guides posts={posts} />
           <Faq />
@@ -785,6 +786,42 @@ function Testimonials() {
             </figure>
           ))}
         </div>
+      </div>
+    </section>
+  );
+}
+
+/** Direct line to the founder. Real contact only — no testimonials or stats. */
+function FounderNote() {
+  return (
+    <section aria-labelledby="founder-heading" className="pt-4 pb-4">
+      <div className="mx-auto max-w-2xl px-4 sm:px-6">
+        <Reveal>
+          <div className="flex flex-col items-start gap-4 rounded-2xl border border-border bg-card p-5 shadow-card sm:flex-row sm:items-center sm:p-6">
+            <span
+              aria-hidden
+              className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-lg font-bold text-brand-600 dark:text-brand-300"
+            >
+              I
+            </span>
+            <div className="min-w-0">
+              <h2 id="founder-heading" className="font-bold">
+                Imad, founder of {APP.name}
+              </h2>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                Built and supported by the founder. Email me directly — I reply
+                within 24 hours.
+              </p>
+              <a
+                href={`mailto:${APP.supportEmail}`}
+                className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-primary underline underline-offset-4 hover:opacity-80"
+              >
+                <Mail className="size-3.5" aria-hidden />
+                {APP.supportEmail}
+              </a>
+            </div>
+          </div>
+        </Reveal>
       </div>
     </section>
   );
