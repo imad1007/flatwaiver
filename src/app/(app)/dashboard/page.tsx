@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, ClipboardCheck, FilePlus2, FileSignature, Send, Sparkles } from "lucide-react";
+import { ArrowRight, Check, FilePlus2, Send, Sparkles } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { DashboardKpis, DashboardKpisSkeleton } from "@/components/dashboard-kpis";
 import { EmptyState } from "@/components/empty-state";
 import { GettingStarted, type GuideStep } from "@/components/getting-started";
 import { SignaturesChart, type DayCount } from "@/components/signatures-chart";
@@ -13,18 +15,12 @@ const CHART_DAYS = 30;
 export default async function DashboardPage() {
   const supabase = await createClient();
   const todayStart = startOfUtcDay(new Date());
-  const yesterdayStart = new Date(todayStart);
-  yesterdayStart.setUTCDate(yesterdayStart.getUTCDate() - 1);
   const monthStart = new Date(todayStart);
   monthStart.setUTCDate(1);
   const chartStart = new Date(todayStart);
   chartStart.setUTCDate(chartStart.getUTCDate() - (CHART_DAYS - 1));
 
   const results = await Promise.all([
-    supabase.from("signed_waivers").select("id", { count: "exact", head: true }).gte("signed_at", todayStart.toISOString()),
-    supabase.from("signed_waivers").select("id", { count: "exact", head: true }).gte("signed_at", yesterdayStart.toISOString()).lt("signed_at", todayStart.toISOString()),
-    supabase.from("checkins").select("id", { count: "exact", head: true }).gte("checked_in_at", todayStart.toISOString()),
-    supabase.from("checkins").select("id", { count: "exact", head: true }).gte("checked_in_at", yesterdayStart.toISOString()).lt("checked_in_at", todayStart.toISOString()),
     supabase.from("signed_waivers").select("id", { count: "exact", head: true }).gte("signed_at", monthStart.toISOString()),
     supabase.from("signed_waivers").select("id", { count: "exact", head: true }),
     supabase.from("signed_waivers").select("id", { count: "exact", head: true }).eq("flagged", true).gte("signed_at", monthStart.toISOString()),
@@ -45,8 +41,7 @@ export default async function DashboardPage() {
   }
 
   const [
-    { count: signedToday }, { count: signedYesterday }, { count: checkedInToday },
-    { count: checkedInYesterday }, { count: signedThisMonth }, { count: totalSigned },
+    { count: signedThisMonth }, { count: totalSigned },
     { count: flaggedThisMonth }, { data: recent }, { data: templates },
     { data: recentWindow }, { data: org },
   ] = results;
@@ -78,6 +73,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-8">
+      <div className="space-y-4">
       <section aria-labelledby="dashboard-heading" className="overflow-hidden rounded-2xl border border-border bg-card shadow-card">
         <div className="flex flex-col gap-5 px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-7">
           <div>
@@ -87,12 +83,12 @@ export default async function DashboardPage() {
           </div>
           <Button variant="outline" render={<Link href="/waivers/new" />}><Sparkles className="size-4 text-primary" />New waiver</Button>
         </div>
-        <div className="grid border-t border-border md:grid-cols-3">
-          <Metric label="Waivers signed" value={signedToday ?? 0} previous={signedYesterday ?? 0} comparison="vs yesterday" icon={FileSignature} tone="brand" />
-          <Metric label="Checked in" value={checkedInToday ?? 0} previous={checkedInYesterday ?? 0} comparison="vs yesterday" icon={ClipboardCheck} tone="green" />
-          <Metric label="Live waivers" value={publishedCount} comparison="ready to share" icon={Check} tone="orange" />
-        </div>
       </section>
+
+      <Suspense fallback={<DashboardKpisSkeleton />}>
+        <DashboardKpis />
+      </Suspense>
+      </div>
 
       <GettingStarted steps={guideSteps} />
 
@@ -147,29 +143,6 @@ export default async function DashboardPage() {
 }
 
 function startOfUtcDay(date: Date) { const result = new Date(date); result.setUTCHours(0, 0, 0, 0); return result; }
-
-function Metric({ label, value, previous, comparison, icon: Icon, tone }: { label: string; value: number; previous?: number; comparison: string; icon: typeof FileSignature; tone: "brand" | "green" | "orange" }) {
-  const change = previous === undefined ? null : percentageChange(value, previous);
-  return (
-    <div className="relative min-h-40 overflow-hidden border-b border-border px-5 py-5 last:border-b-0 md:border-r md:border-b-0 md:last:border-r-0 sm:px-7">
-      <div className="flex items-center justify-between gap-3"><p className="text-sm font-medium text-muted-foreground">{label}</p><span className={cn("flex size-9 items-center justify-center rounded-xl", tone === "brand" && "bg-brand-500/10 text-primary", tone === "green" && "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400", tone === "orange" && "bg-orange-500/10 text-orange-600 dark:text-orange-400")}><Icon className="size-4.5" /></span></div>
-      <div className="mt-5 flex items-end gap-3"><strong className={cn("text-4xl font-bold tracking-tight tabular-nums", tone === "green" && "text-emerald-600 dark:text-emerald-400", tone === "orange" && "text-orange-600 dark:text-orange-400")}>{value.toLocaleString()}</strong>{change && <TrendBadge {...change} />}</div>
-      <p className="mt-2 text-xs text-muted-foreground">{comparison}</p>
-      <span className={cn("absolute inset-x-5 bottom-0 h-0.5 rounded-full sm:inset-x-7", tone === "brand" && "bg-primary/70", tone === "green" && "bg-emerald-500/70", tone === "orange" && "bg-orange-500/70")} />
-    </div>
-  );
-}
-
-function percentageChange(current: number, previous: number) {
-  if (current === 0 && previous === 0) return { label: "No change", positive: null };
-  if (previous === 0) return { label: "New", positive: true };
-  const percentage = Math.round(((current - previous) / previous) * 100);
-  return { label: `${percentage > 0 ? "+" : ""}${percentage}%`, positive: percentage >= 0 };
-}
-
-function TrendBadge({ label, positive }: { label: string; positive: boolean | null }) {
-  return <span className={cn("mb-1 rounded-full px-2 py-1 text-[11px] font-semibold tabular-nums", positive === true && "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300", positive === false && "bg-red-500/10 text-red-700 dark:text-red-300", positive === null && "bg-muted text-muted-foreground")}>{label}</span>;
-}
 
 function Initials({ name }: { name: string }) {
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "?";
