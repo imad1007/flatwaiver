@@ -189,6 +189,13 @@ export default async function LandingPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }}
       />
+      {/* Without JS the reveal observer never runs: show everything. */}
+      <noscript
+        dangerouslySetInnerHTML={{
+          __html:
+            "<style>.fw-reveal{opacity:1!important;transform:none!important}.fw-draw path{stroke-dasharray:none!important;stroke-dashoffset:0!important}</style>",
+        }}
+      />
       <MarketingHeader />
       <main className="flex-1 overflow-x-clip">
         <Hero />

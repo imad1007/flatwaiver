@@ -286,13 +286,31 @@
     stroke-dashoffset: 0;
   }
 }
-/* Signature paths draw themselves when a Reveal wrapper becomes visible */
-[data-visible] .fw-draw path {
-  stroke-dasharray: 220;
-  stroke-dashoffset: 220;
+/*
+ * Scroll reveal (src/components/marketing/reveal.tsx). The content is always in
+ * the server-rendered HTML; only opacity/transform change, never display or
+ * visibility. The hidden pre-reveal state applies only when the user allows
+ * motion, so reduced-motion users see everything immediately. No-JS visitors
+ * get a <noscript> override on the page.
+ */
+.fw-reveal {
+  transition:
+    opacity 700ms ease-out,
+    transform 700ms ease-out;
 }
-[data-visible="true"] .fw-draw path {
-  animation: fw-draw 1.4s ease-out 0.3s forwards;
+@media (prefers-reduced-motion: no-preference) {
+  .fw-reveal[data-visible="false"] {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+  /* Signature paths draw themselves when a Reveal wrapper becomes visible */
+  [data-visible] .fw-draw path {
+    stroke-dasharray: 220;
+    stroke-dashoffset: 220;
+  }
+  [data-visible="true"] .fw-draw path {
+    animation: fw-draw 1.4s ease-out 0.3s forwards;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
