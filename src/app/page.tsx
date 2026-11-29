@@ -24,7 +24,7 @@ import { SavingsCalculator } from "@/components/marketing/savings-calculator";
 import {
   ConvertMockup,
   EvidenceCard,
-  PhoneMockup,
+  EvidencePageMockup,
   QrChip,
 } from "@/components/marketing/mockups";
 import { IndustriesSection, MobileSigningSection } from "@/components/marketing/homepage-sections";
@@ -409,6 +409,25 @@ function HowItWorks() {
             </Reveal>
           ))}
         </div>
+
+        {/* Supporting detail for step 2 (AI PDF import) */}
+        <Reveal className="mt-8">
+          <div className="grid items-center gap-6 rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6 md:grid-cols-2">
+            <ConvertMockup className="justify-center py-2" />
+            <ul className="space-y-2.5">
+              {[
+                "Legal wording preserved character-for-character",
+                "Signer fields detected automatically",
+                "You review every clause before anything goes live",
+              ].map((b) => (
+                <li key={b} className="flex items-start gap-2.5 text-sm">
+                  <Check className="mt-0.5 size-4 shrink-0 text-success" />
+                  {b}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Reveal>
       </div>
     </section>
   );
@@ -495,40 +514,9 @@ function Comparison() {
 
 function Features() {
   return (
-    <section className="space-y-24 py-20">
-      {/* 1 — AI import */}
-      <FeatureRow
-        eyebrow="AI PDF import"
-        title="Your waiver, digital in 5 minutes"
-        body="Upload your existing PDF. AI converts it into a signable form. Review, publish, done. No rebuilding from scratch."
-        bullets={[
-          "Legal wording preserved character-for-character",
-          "Signer fields detected automatically",
-          "You review every clause before anything goes live",
-        ]}
-        visual={<ConvertMockup className="justify-center" />}
-      />
-
-      {/* 2 — Sign anywhere */}
-      <FeatureRow
-        flip
-        eyebrow="Sign anywhere"
-        title="Send a link, print a QR, or run a kiosk"
-        body="Send a link, print a QR code, or run kiosk mode on a front-desk tablet. Works on any phone, no app."
-        bullets={[
-          "Mobile-first signing page your customers finish in seconds",
-          "Kiosk mode auto-resets for the next person in line",
-          "No accounts, no downloads, no friction",
-        ]}
-        visual={
-          <div className="flex items-center justify-center gap-6">
-            <PhoneMockup />
-            <QrChip className="hidden -rotate-3 sm:flex" />
-          </div>
-        }
-      />
-
-      {/* 3 — Tamper-evident records */}
+    <section className="py-20">
+      {/* AI import now lives in How it works; signing options in the
+          "Sign anywhere" section. This row covers stored records only. */}
       <FeatureRow
         eyebrow="Tamper-evident records"
         title="Signed waiver storage, search and retrieval"
@@ -539,8 +527,8 @@ function Features() {
           "Tamper-evident PDF with a built-in evidence page",
         ]}
         visual={
-          <div className="flex justify-center py-4">
-            <EvidenceCard className="rotate-1 sm:scale-125" />
+          <div className="flex justify-center py-2">
+            <EvidencePageMockup className="rotate-1" />
           </div>
         }
       />

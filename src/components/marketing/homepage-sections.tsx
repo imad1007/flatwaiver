@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Check, FileCheck2, Layers, Mountain, PenLine, QrCode, Smartphone, Bike, HandFist } from "lucide-react";
+import { ArrowRight, Check, Layers, MonitorSmartphone, Mountain, PenLine, QrCode, Smartphone, Bike, HandFist } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { APP } from "@/lib/config";
 
@@ -19,9 +19,9 @@ const values = [
 ];
 
 const benefits = [
-  { icon: QrCode, title: "QR code or signing link", text: "Share waivers before arrival or at the front desk." },
-  { icon: Smartphone, title: "Made for mobile signing", text: "Guests read and sign right in their phone’s browser." },
-  { icon: FileCheck2, title: "Signed records, organized automatically", text: "Search completed waivers and download PDFs from your dashboard." },
+  { icon: QrCode, title: "QR code or signing link", text: "Print a QR at the counter or send a link before arrival." },
+  { icon: MonitorSmartphone, title: "Kiosk mode that resets itself", text: "Run a front-desk tablet that clears for the next person after every signature." },
+  { icon: Smartphone, title: "Any phone, no app", text: "Guests read and sign in their phone’s browser. No downloads, no signer accounts." },
 ];
 
 const focus = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background";
@@ -80,7 +80,7 @@ export function MobileSigningSection() {
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-primary">Sign anywhere, in seconds</p>
           <h2 id="mobile-signing-heading" className="mt-3 max-w-lg text-3xl font-extrabold tracking-tight sm:text-4xl">Less paperwork.<br />More happy customers.</h2>
-          <p className="mt-5 max-w-lg leading-relaxed text-muted-foreground">Your guests scan, sign, and get started. No app downloads or signer accounts required.</p>
+          <p className="mt-5 max-w-lg leading-relaxed text-muted-foreground">Send a link, print a QR code, or run kiosk mode on a front-desk tablet. Your guests sign in seconds and get started.</p>
           <ul className="mt-7 space-y-5">
             {benefits.map((benefit) => (
               <li key={benefit.title} className="flex gap-3.5">

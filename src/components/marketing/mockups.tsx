@@ -133,6 +133,60 @@ export function EvidenceCard({ className }: { className?: string }) {
   );
 }
 
+/**
+ * The evidence page appended to every signed PDF (labels mirror
+ * src/lib/pdf/waiver-pdf.tsx). Values are placeholder bars, not a real signer.
+ */
+export function EvidencePageMockup({ className }: { className?: string }) {
+  const rows = [
+    { label: "Signer name", w: "w-24" },
+    { label: "Signed at (UTC)", w: "w-28" },
+    { label: "IP address", w: "w-20" },
+    { label: "Signing channel", w: "w-14" },
+    { label: "Waiver version", w: "w-10" },
+  ];
+  return (
+    <div
+      className={cn(
+        "w-72 rounded-lg border border-border bg-card p-4 text-[9px] shadow-pop",
+        className
+      )}
+    >
+      <div className="flex items-center justify-between">
+        <span className="rounded bg-destructive/15 px-1 py-0.5 text-[7px] font-bold text-destructive">
+          PDF
+        </span>
+        <span className="text-[8px] text-muted-foreground">Page 3 of 3</span>
+      </div>
+      <p className="mt-2 text-[11px] font-bold text-foreground">Signature evidence record</p>
+      <p className="mt-0.5 text-[7px] font-semibold uppercase tracking-wider text-muted-foreground">
+        Audit record · Version 3
+      </p>
+      <dl className="mt-3 space-y-1.5">
+        {rows.map((row) => (
+          <div key={row.label} className="flex items-center gap-2">
+            <dt className="w-24 shrink-0 text-muted-foreground">{row.label}</dt>
+            <dd className={cn("h-1.5 rounded bg-muted-foreground/25", row.w)} />
+          </div>
+        ))}
+        <div className="flex items-center gap-2">
+          <dt className="w-24 shrink-0 text-muted-foreground">Version content SHA-256</dt>
+          <dd className="truncate font-mono text-[8px] text-foreground/70">c41e…07bd</dd>
+        </div>
+      </dl>
+      <div className="mt-3 space-y-1 rounded border border-border/70 bg-background p-2">
+        <p className="text-[8px] text-muted-foreground">Consent text shown to the signer</p>
+        <div className="h-1 w-full rounded bg-muted-foreground/25" />
+        <div className="h-1 w-4/5 rounded bg-muted-foreground/25" />
+      </div>
+      <div className="mt-3 flex items-center gap-1.5 border-t border-border pt-2 text-[8px] font-semibold text-success">
+        <BadgeCheck className="size-3" />
+        Document integrity / SHA-256 stamped
+      </div>
+    </div>
+  );
+}
+
 /** Little QR chip (floats over the hero mockup). */
 export function QrChip({ className }: { className?: string }) {
   return (
