@@ -1,10 +1,7 @@
 .content {
-  --grid-color: color-mix(in oklab, var(--foreground) 6%, transparent);
   --glow-color: color-mix(in oklab, var(--primary) 10%, transparent);
   background-image:
-    radial-gradient(ellipse at 75% 20%, var(--glow-color), transparent 65%),
-    linear-gradient(to right, var(--grid-color) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--grid-color) 1px, transparent 1px);
-  background-size: 100% 1000px, 48px 48px, 48px 48px;
+    radial-gradient(ellipse at 75% 20%, var(--glow-color), transparent 65%);
+  background-size: 100% 1000px;
   background-position: center top;
 }
