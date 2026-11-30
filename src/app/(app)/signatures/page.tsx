@@ -2,7 +2,10 @@ import { WaiverParticipantList } from "@/components/waiver-participant-list";
 import Link from "next/link";
 import { FileSignature } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { getRequestTimeZone } from "@/lib/dashboard-kpis";
+import { channelLabel, formatSignedAt, formatSignedAtFull, signatureHasMinor } from "@/lib/signature-format";
 import { EmptyState } from "@/components/empty-state";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataLoadError } from "@/components/data-load-error";
 import { SignatureExportButtons } from "@/components/signature-export-buttons";
@@ -33,7 +36,7 @@ export default async function SignaturesPage({
   const flaggedOnly = params.flagged === "1";
   const page = Math.max(1, parseInt(params.page ?? "1", 10) || 1);
 
-  const supabase = await createClient();
+  const [supabase, timeZone] = await Promise.all([createClient(), getRequestTimeZone()]);
 
   const { data: templates, error: templatesError } = await supabase
     .from("waiver_templates")
@@ -144,7 +147,7 @@ export default async function SignaturesPage({
             inputMode="email"
             name="email"
             defaultValue={email}
-            placeholder="Search emailsâ€¦"
+            placeholder="Search emails…"
             autoComplete="off"
             className="rounded-md border border-input px-3 py-2 text-sm focus:border-ring focus:outline-none"
           />
@@ -251,18 +254,18 @@ export default async function SignaturesPage({
                 </div>
                 <div>
                   <dt className="text-muted-foreground">Signed</dt>
-                  <dd className="mt-0.5 font-medium">
-                    {new Date(s.signed_at).toLocaleString()}
+                  <dd className="mt-0.5 font-medium" title={formatSignedAtFull(s.signed_at, timeZone)}>
+                    {formatSignedAt(s.signed_at, timeZone)}
                   </dd>
                 </div>
                 <div>
                   <dt className="text-muted-foreground">Channel</dt>
-                  <dd className="mt-0.5 capitalize font-medium">{s.signing_channel}</dd>
+                  <dd className="mt-0.5"><Badge variant="secondary">{channelLabel(s.signing_channel)}</Badge></dd>
                 </div>
                 <div>
                   <dt className="text-muted-foreground">Participant</dt>
                   <dd className="mt-0.5 font-medium">
-                    {s.is_minor ? "Minor" : "Adult"}
+                    {signatureHasMinor(s) ? <MinorBadge /> : "Adult"}
                   </dd>
                 </div>
               </dl>
@@ -315,10 +318,14 @@ export default async function SignaturesPage({
                   <td className="px-4 py-3 text-muted-foreground">
                     {templateNames.get(s.template_id) ?? "—"}
                   </td>
-                  <td className="px-4 py-3 text-muted-foreground">{s.is_minor ? "Yes" : ""}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{s.signing_channel}</td>
-                  <td className="px-4 py-3 text-muted-foreground">
-                    {new Date(s.signed_at).toLocaleString()}
+                  <td className="px-4 py-3">
+                    {signatureHasMinor(s) ? <MinorBadge /> : <span className="text-muted-foreground">—</span>}
+                  </td>
+                  <td className="px-4 py-3">
+                    <Badge variant="secondary">{channelLabel(s.signing_channel)}</Badge>
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 text-muted-foreground" title={formatSignedAtFull(s.signed_at, timeZone)}>
+                    {formatSignedAt(s.signed_at, timeZone)}
                   </td>
                 </tr>
               ))
@@ -352,6 +359,14 @@ export default async function SignaturesPage({
         </div>
       )}
     </div>
+  );
+}
+
+function MinorBadge() {
+  return (
+    <span className="inline-flex rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300">
+      Minor
+    </span>
   );
 }
 
