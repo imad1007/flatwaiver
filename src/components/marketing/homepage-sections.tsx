@@ -28,7 +28,7 @@ const focus = "focus-visible:outline-none focus-visible:ring-2 focus-visible:rin
 
 export function IndustriesSection() {
   return (
-    <section aria-labelledby="industries-heading" className="border-y border-border py-20">
+    <section aria-labelledby="industries-heading" className="border-y border-border bg-muted/20 py-12 sm:py-16">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="max-w-2xl">
           <p className="text-xs font-bold uppercase tracking-widest text-primary">Built for your business</p>
@@ -74,8 +74,8 @@ export function IndustriesSection() {
 
 export function MobileSigningSection() {
   return (
-    <section aria-labelledby="mobile-signing-heading" className="py-20">
-      <div className="mx-auto grid max-w-6xl items-start gap-x-14 gap-y-7 px-4 sm:px-6 lg:grid-cols-2">
+    <section aria-labelledby="mobile-signing-heading" className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-14">
+      <div className="grid items-center gap-x-14 gap-y-7 lg:grid-cols-2">
         <div className="contents lg:block">
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-primary">Sign anywhere, in seconds</p>
