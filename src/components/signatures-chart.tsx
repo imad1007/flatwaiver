@@ -2,9 +2,9 @@
 
 import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
 import Link from "next/link";
-import type { DayCount } from "@/lib/daily-counts";
+import type { DayCount, Granularity } from "@/lib/daily-counts";
 
-export type { DayCount };
+export type { DayCount, Granularity };
 
 /** Plot padding inside the SVG, in px (left leaves room for y labels). */
 const PAD = { top: 12, right: 8, bottom: 26, left: 30 };
@@ -12,8 +12,25 @@ const MAX_Y_TICKS = 4;
 /** Below this 30-day total the chart shows the "fills in" overlay. */
 const SPARSE_TOTAL = 3;
 
-const formatDay = (iso: string) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const asDate = (iso: string) => new Date(`${iso}T00:00:00Z`);
+const formatDay = (iso: string) => asDate(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const formatMonth = (iso: string) => asDate(iso).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+
+/** Axis label for a bucket start: "Nov 30" for days/weeks, "Nov '26" for months. */
+function axisLabel(iso: string, granularity: Granularity) {
+  if (granularity !== "month") return formatDay(iso);
+  return `${asDate(iso).toLocaleDateString("en-US", { month: "short", timeZone: "UTC" })} ’${iso.slice(2, 4)}`;
+}
+
+/** Tooltip / summary name for a bucket: "Nov 30", "Week of Nov 24", "Nov 2026". */
+function bucketName(iso: string, granularity: Granularity) {
+  if (granularity === "week") return `Week of ${formatDay(iso)}`;
+  if (granularity === "month") return formatMonth(iso);
+  return formatDay(iso);
+}
+
+const peakPhrase = (iso: string, granularity: Granularity) =>
+  granularity === "week" ? `in the week of ${formatDay(iso)}` : granularity === "month" ? `in ${formatMonth(iso)}` : `on ${formatDay(iso)}`;
 
 /** Integer y-axis from 0 with at most MAX_Y_TICKS ticks (1/2/5 × 10ⁿ steps). */
 function yAxis(maxCount: number) {
@@ -65,12 +82,23 @@ function monotonePath(points: readonly [number, number][]): string {
 }
 
 /**
- * 30-day signing activity as a single-series area chart (custom SVG, no chart
- * library). Brand line + soft gradient, dashed horizontal grid, integer y-axis,
- * ~5 date labels with today always shown. Hover or tap shows one dot and a
- * tooltip for that day. No animation, so reduced-motion needs no special case.
+ * Signing activity as a single-series area chart (custom SVG, no chart
+ * library). `days` holds one entry per bucket (day, week or month start),
+ * oldest first. Brand line + soft gradient, dashed horizontal grid, integer
+ * y-axis, ~5 labels with the current bucket always shown. Hover or tap shows
+ * one dot and a tooltip. No animation, so reduced-motion needs no special case.
  */
-export function SignaturesChart({ days, emptyHref }: { days: DayCount[]; emptyHref: string }) {
+export function SignaturesChart({
+  days,
+  emptyHref,
+  granularity = "day",
+  rangeLabel = "last 30 days",
+}: {
+  days: DayCount[];
+  emptyHref: string;
+  granularity?: Granularity;
+  rangeLabel?: string;
+}) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [active, setActive] = useState<number | null>(null);
@@ -93,8 +121,8 @@ export function SignaturesChart({ days, emptyHref }: { days: DayCount[]; emptyHr
   const peak = days[peakIndex];
   const summary =
     total === 0
-      ? "Signing activity, last 30 days: no waivers signed"
-      : `Signing activity, last 30 days: ${total} waiver${total === 1 ? "" : "s"} signed, peak ${peak.count} on ${formatDay(peak.date)}`;
+      ? `Signing activity, ${rangeLabel}: no waivers signed`
+      : `Signing activity, ${rangeLabel}: ${total} waiver${total === 1 ? "" : "s"} signed, peak ${peak.count} ${peakPhrase(peak.date, granularity)}`;
 
   const { top, ticks } = yAxis(Math.max(0, ...days.map((d) => d.count)));
   const plotW = Math.max(0, size.width - PAD.left - PAD.right);
@@ -106,8 +134,10 @@ export function SignaturesChart({ days, emptyHref }: { days: DayCount[]; emptyHr
   const line = monotonePath(points);
   const area = n ? `${line}L${xAt(n - 1)},${baseY}L${xAt(0)},${baseY}Z` : "";
 
-  // ~5 evenly spaced labels, counted back from today so today is always shown.
-  const labelIndexes = Array.from({ length: 5 }, (_, k) => n - 1 - k * 7).filter((i) => i >= 0);
+  // ~5 evenly spaced labels, counted back from the current bucket so it is
+  // always shown (weekly steps for daily data).
+  const labelStep = granularity === "day" ? 7 : Math.max(1, Math.ceil((n - 1) / 4));
+  const labelIndexes = Array.from({ length: 5 }, (_, k) => n - 1 - k * labelStep).filter((i) => i >= 0);
 
   const pickDay = (event: PointerEvent<SVGRectElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -147,13 +177,15 @@ export function SignaturesChart({ days, emptyHref }: { days: DayCount[]; emptyHr
               const anchor = i === n - 1 ? "end" : x - PAD.left < 24 ? "start" : "middle";
               return (
                 <text key={days[i].date} x={x} y={baseY + 16} textAnchor={anchor} className="fill-muted-foreground text-[10px]">
-                  {formatDay(days[i].date)}
+                  {axisLabel(days[i].date, granularity)}
                 </text>
               );
             })}
 
             <path d={area} fill={`url(#${gradientId})`} />
             <path d={line} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+            {/* A single bucket has no line to draw: always mark the point. */}
+            {n === 1 && active === null && <circle cx={xAt(0)} cy={yAt(days[0].count)} r={4.5} className="fill-primary stroke-card" strokeWidth={2} />}
 
             {activeDay && active !== null && (
               <>
@@ -185,7 +217,7 @@ export function SignaturesChart({ days, emptyHref }: { days: DayCount[]; emptyHr
             className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md border border-border bg-popover px-2.5 py-1.5 text-xs text-popover-foreground shadow-md"
             style={{ left: tooltipLeft, top: Math.max(0, yAt(activeDay.count) - 10) }}
           >
-            <span className="font-medium">{formatDay(activeDay.date)}</span>
+            <span className="font-medium">{bucketName(activeDay.date, granularity)}</span>
             <span className="text-muted-foreground"> · {activeDay.count} signed</span>
           </div>
         )}

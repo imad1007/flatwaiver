@@ -3,8 +3,8 @@ import Link from "next/link";
 import { ArrowRight, Check, FilePlus2, Send, Sparkles } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getOrgCaller } from "@/lib/auth";
-import { fillDailyCounts } from "@/lib/daily-counts";
-import { dayStartInZone } from "@/lib/dashboard-delta";
+import { localDateKey } from "@/lib/daily-counts";
+import { getActivitySeries, monthStartInZone, parseActivityRange, type ActivityRange } from "@/lib/dashboard-activity";
 import { getRequestTimeZone } from "@/lib/dashboard-kpis";
 import { DashboardKpis, DashboardKpisSkeleton } from "@/components/dashboard-kpis";
 import { EmptyState } from "@/components/empty-state";
@@ -14,28 +14,23 @@ import { Button } from "@/components/ui/button";
 import { DataLoadError } from "@/components/data-load-error";
 import { cn } from "@/lib/utils";
 
-const CHART_DAYS = 30;
+const RANGE_LABELS: Record<ActivityRange, string> = { "30d": "last 30 days", month: "this month", all: "all time" };
 
-export default async function DashboardPage() {
-  const [supabase, timeZone, caller] = await Promise.all([createClient(), getRequestTimeZone(), getOrgCaller()]);
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
+  const [supabase, timeZone, caller, params] = await Promise.all([createClient(), getRequestTimeZone(), getOrgCaller(), searchParams]);
+  const range = parseActivityRange(params.range);
   const now = new Date();
-  const todayStart = startOfUtcDay(now);
-  const monthStart = new Date(todayStart);
-  monthStart.setUTCDate(1);
-  // Chart days use the same timezone as the KPI cards.
-  const chartStart = dayStartInZone(now, timeZone, CHART_DAYS - 1);
-  let chartQuery = supabase.from("signed_waivers").select("signed_at, signing_channel").gte("signed_at", chartStart.toISOString());
-  if (caller) chartQuery = chartQuery.eq("org_id", caller.orgId);
+  // "This month" uses the same timezone as the KPI cards and the chart.
+  const monthStart = monthStartInZone(now, timeZone);
 
-  const results = await Promise.all([
+  const [results, series] = await Promise.all([Promise.all([
     supabase.from("signed_waivers").select("id", { count: "exact", head: true }).gte("signed_at", monthStart.toISOString()),
     supabase.from("signed_waivers").select("id", { count: "exact", head: true }),
     supabase.from("signed_waivers").select("id", { count: "exact", head: true }).eq("flagged", true).gte("signed_at", monthStart.toISOString()),
     supabase.from("signed_waivers").select("id, signer_name, flagged, signed_at, signing_channel, template_id").order("signed_at", { ascending: false }).limit(8),
     supabase.from("waiver_templates").select("id, name, status"),
-    chartQuery.range(0, 9999),
     supabase.from("organizations").select("branding").maybeSingle(),
-  ]);
+  ]), getActivitySeries(caller?.orgId ?? null, timeZone, range, now)]);
 
   if (results.some((result) => result.error)) {
     console.error("Dashboard data load failed", results.filter((result) => result.error).map((result) => result.error));
@@ -50,7 +45,7 @@ export default async function DashboardPage() {
   const [
     { count: signedThisMonth }, { count: totalSigned },
     { count: flaggedThisMonth }, { data: recent }, { data: templates },
-    { data: recentWindow }, { data: org },
+    { data: org },
   ] = results;
 
   const templateNames = new Map((templates ?? []).map((template) => [template.id, template.name]));
@@ -65,12 +60,8 @@ export default async function DashboardPage() {
     { key: "collect", title: "Collect your first signature", description: "Share the link, print the QR code, or open kiosk mode at the front desk.", href: firstPublished ? `/waivers/${firstPublished.id}/share` : "/waivers", cta: "Get signing link", done: (totalSigned ?? 0) > 0 },
   ];
 
-  // Every one of the 30 local days, zero-filled, so the line never skips dates.
-  const days = fillDailyCounts((recentWindow ?? []).map((row) => row.signed_at), now, timeZone, CHART_DAYS);
-  const channelCounts: Record<string, number> = { link: 0, qr: 0, kiosk: 0 };
-  for (const row of recentWindow ?? []) {
-    channelCounts[row.signing_channel] = (channelCounts[row.signing_channel] ?? 0) + 1;
-  }
+  const { channelCounts } = series;
+  const monthStartDate = localDateKey(monthStart, timeZone);
   const shareHref = firstPublished ? `/waivers/${firstPublished.id}/share` : "/waivers";
 
   return (
@@ -96,11 +87,24 @@ export default async function DashboardPage() {
 
       <section aria-labelledby="activity-heading" className="rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div><h2 id="activity-heading" className="font-bold">Signing activity</h2><p className="mt-1 text-sm text-muted-foreground">Daily completed waivers over the last 30 days.</p></div>
-          <div className="flex flex-wrap gap-2 text-xs text-muted-foreground"><SummaryPill value={signedThisMonth ?? 0} label="this month" /><SummaryPill value={totalSigned ?? 0} label="all time" />{(flaggedThisMonth ?? 0) > 0 && <SummaryPill value={flaggedThisMonth ?? 0} label="flagged" warning />}</div>
+          <div><h2 id="activity-heading" className="font-bold">Signing activity</h2><p className="mt-1 text-sm text-muted-foreground">{series.subtitle}</p></div>
+          <div className="flex flex-wrap items-center gap-2">
+            <RangeToggle active={range} thisMonth={signedThisMonth ?? 0} allTime={totalSigned ?? 0} />
+            {(flaggedThisMonth ?? 0) > 0 && (
+              <Link href={`/signatures?flagged=1&from=${monthStartDate}`} className="rounded-full bg-amber-500/10 px-3 py-1.5 text-xs text-amber-700 hover:bg-amber-500/20 dark:text-amber-300">
+                <strong className="font-semibold">{(flaggedThisMonth ?? 0).toLocaleString()}</strong> flagged
+              </Link>
+            )}
+          </div>
         </div>
-        <div className="mt-5"><SignaturesChart days={days} emptyHref={shareHref} /></div>
-        {(recentWindow ?? []).length > 0 && <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-border pt-4 text-xs text-muted-foreground">{(["link", "qr", "kiosk"] as const).filter((channel) => channelCounts[channel] > 0).map((channel) => <span key={channel}><strong className="font-semibold text-foreground">{channelCounts[channel]}</strong> via {channel}</span>)}</div>}
+        <div className="mt-5">
+          {series.error ? (
+            <p className="flex h-50 items-center justify-center text-sm text-muted-foreground sm:h-60">We couldn&apos;t load this chart. Try again in a moment.</p>
+          ) : (
+            <SignaturesChart key={range} days={series.buckets} granularity={series.granularity} rangeLabel={RANGE_LABELS[range]} emptyHref={shareHref} />
+          )}
+        </div>
+        {series.total > 0 && <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-border pt-4 text-xs text-muted-foreground">{(["link", "qr", "kiosk"] as const).filter((channel) => channelCounts[channel] > 0).map((channel) => <span key={channel}><strong className="font-semibold text-foreground">{channelCounts[channel]}</strong> via {channel}</span>)}</div>}
       </section>
 
       <section aria-labelledby="recent-signatures-heading" className="overflow-hidden rounded-2xl border border-border bg-card shadow-card">
@@ -144,8 +148,6 @@ export default async function DashboardPage() {
   );
 }
 
-function startOfUtcDay(date: Date) { const result = new Date(date); result.setUTCHours(0, 0, 0, 0); return result; }
-
 function Initials({ name }: { name: string }) {
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "?";
   return <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">{initials}</span>;
@@ -165,6 +167,37 @@ function RecentSignatureCard({ signature, waiverName }: { signature: { id: strin
 
 function formatRecentDate(value: string) { return new Date(value).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); }
 
-function SummaryPill({ value, label, warning = false }: { value: number; label: string; warning?: boolean }) {
-  return <span className={cn("rounded-full bg-muted px-3 py-1.5", warning && "bg-amber-500/10 text-amber-700 dark:text-amber-300")}><strong className="font-semibold text-foreground">{value.toLocaleString()}</strong> {label}</span>;
+/**
+ * Chart range switcher. Plain links driven by ?range=, so the chart stays
+ * server-rendered and each view can be linked to; scroll={false} keeps the
+ * page where it is when switching.
+ */
+function RangeToggle({ active, thisMonth, allTime }: { active: ActivityRange; thisMonth: number; allTime: number }) {
+  const items: { range: ActivityRange; label: React.ReactNode; name: string }[] = [
+    { range: "30d", label: "Last 30 days", name: "Last 30 days" },
+    { range: "month", label: <><strong className="font-semibold tabular-nums">{thisMonth.toLocaleString()}</strong> this month</>, name: `This month, ${thisMonth} signed` },
+    { range: "all", label: <><strong className="font-semibold tabular-nums">{allTime.toLocaleString()}</strong> all time</>, name: `All time, ${allTime} signed` },
+  ];
+  return (
+    <nav aria-label="Chart range" className="inline-flex rounded-full bg-muted p-0.5 text-xs">
+      {items.map((item) => {
+        const selected = item.range === active;
+        return (
+          <Link
+            key={item.range}
+            href={item.range === "30d" ? "/dashboard" : `/dashboard?range=${item.range}`}
+            scroll={false}
+            aria-label={item.name}
+            aria-current={selected ? "true" : undefined}
+            className={cn(
+              "rounded-full px-3 py-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              selected ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {item.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
 }
