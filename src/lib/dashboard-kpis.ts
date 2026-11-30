@@ -1,6 +1,23 @@
 import "server-only";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
-import { dayStartInZone } from "@/lib/dashboard-delta";
+import { dayStartInZone, isValidTimeZone, TIMEZONE_COOKIE } from "@/lib/dashboard-delta";
+
+/**
+ * Timezone for dashboard "today" boundaries. No business timezone is stored,
+ * so this is the browser's zone (synced into a cookie by TimezoneSync), or UTC
+ * until that cookie exists. Shared by the KPI cards and the activity chart.
+ */
+export async function getRequestTimeZone(): Promise<string> {
+  const raw = (await cookies()).get(TIMEZONE_COOKIE)?.value;
+  let decoded: string | undefined;
+  try {
+    decoded = raw ? decodeURIComponent(raw) : undefined;
+  } catch {
+    decoded = undefined;
+  }
+  return isValidTimeZone(decoded) ? decoded : "UTC";
+}
 
 /** A metric value, or null when its query failed (the card renders "—"). */
 type Count = number | null;
