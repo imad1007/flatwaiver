@@ -2,10 +2,14 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowRight, Check, FilePlus2, Send, Sparkles } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { getOrgCaller } from "@/lib/auth";
+import { fillDailyCounts } from "@/lib/daily-counts";
+import { dayStartInZone } from "@/lib/dashboard-delta";
+import { getRequestTimeZone } from "@/lib/dashboard-kpis";
 import { DashboardKpis, DashboardKpisSkeleton } from "@/components/dashboard-kpis";
 import { EmptyState } from "@/components/empty-state";
 import { GettingStarted, type GuideStep } from "@/components/getting-started";
-import { SignaturesChart, type DayCount } from "@/components/signatures-chart";
+import { SignaturesChart } from "@/components/signatures-chart";
 import { Button } from "@/components/ui/button";
 import { DataLoadError } from "@/components/data-load-error";
 import { cn } from "@/lib/utils";
@@ -13,12 +17,15 @@ import { cn } from "@/lib/utils";
 const CHART_DAYS = 30;
 
 export default async function DashboardPage() {
-  const supabase = await createClient();
-  const todayStart = startOfUtcDay(new Date());
+  const [supabase, timeZone, caller] = await Promise.all([createClient(), getRequestTimeZone(), getOrgCaller()]);
+  const now = new Date();
+  const todayStart = startOfUtcDay(now);
   const monthStart = new Date(todayStart);
   monthStart.setUTCDate(1);
-  const chartStart = new Date(todayStart);
-  chartStart.setUTCDate(chartStart.getUTCDate() - (CHART_DAYS - 1));
+  // Chart days use the same timezone as the KPI cards.
+  const chartStart = dayStartInZone(now, timeZone, CHART_DAYS - 1);
+  let chartQuery = supabase.from("signed_waivers").select("signed_at, signing_channel").gte("signed_at", chartStart.toISOString());
+  if (caller) chartQuery = chartQuery.eq("org_id", caller.orgId);
 
   const results = await Promise.all([
     supabase.from("signed_waivers").select("id", { count: "exact", head: true }).gte("signed_at", monthStart.toISOString()),
@@ -26,7 +33,7 @@ export default async function DashboardPage() {
     supabase.from("signed_waivers").select("id", { count: "exact", head: true }).eq("flagged", true).gte("signed_at", monthStart.toISOString()),
     supabase.from("signed_waivers").select("id, signer_name, flagged, signed_at, signing_channel, template_id").order("signed_at", { ascending: false }).limit(8),
     supabase.from("waiver_templates").select("id, name, status"),
-    supabase.from("signed_waivers").select("signed_at, signing_channel").gte("signed_at", chartStart.toISOString()).range(0, 9999),
+    chartQuery.range(0, 9999),
     supabase.from("organizations").select("branding").maybeSingle(),
   ]);
 
@@ -58,18 +65,13 @@ export default async function DashboardPage() {
     { key: "collect", title: "Collect your first signature", description: "Share the link, print the QR code, or open kiosk mode at the front desk.", href: firstPublished ? `/waivers/${firstPublished.id}/share` : "/waivers", cta: "Get signing link", done: (totalSigned ?? 0) > 0 },
   ];
 
-  const days: DayCount[] = Array.from({ length: CHART_DAYS }, (_, index) => {
-    const date = new Date(chartStart);
-    date.setUTCDate(date.getUTCDate() + index);
-    return { date: date.toISOString().slice(0, 10), count: 0 };
-  });
-  const dayIndex = new Map(days.map((day, index) => [day.date, index]));
+  // Every one of the 30 local days, zero-filled, so the line never skips dates.
+  const days = fillDailyCounts((recentWindow ?? []).map((row) => row.signed_at), now, timeZone, CHART_DAYS);
   const channelCounts: Record<string, number> = { link: 0, qr: 0, kiosk: 0 };
   for (const row of recentWindow ?? []) {
-    const index = dayIndex.get(row.signed_at.slice(0, 10));
-    if (index !== undefined) days[index].count += 1;
     channelCounts[row.signing_channel] = (channelCounts[row.signing_channel] ?? 0) + 1;
   }
+  const shareHref = firstPublished ? `/waivers/${firstPublished.id}/share` : "/waivers";
 
   return (
     <div className="space-y-8">
@@ -91,6 +93,15 @@ export default async function DashboardPage() {
       </div>
 
       <GettingStarted steps={guideSteps} />
+
+      <section aria-labelledby="activity-heading" className="rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div><h2 id="activity-heading" className="font-bold">Signing activity</h2><p className="mt-1 text-sm text-muted-foreground">Daily completed waivers over the last 30 days.</p></div>
+          <div className="flex flex-wrap gap-2 text-xs text-muted-foreground"><SummaryPill value={signedThisMonth ?? 0} label="this month" /><SummaryPill value={totalSigned ?? 0} label="all time" />{(flaggedThisMonth ?? 0) > 0 && <SummaryPill value={flaggedThisMonth ?? 0} label="flagged" warning />}</div>
+        </div>
+        <div className="mt-5"><SignaturesChart days={days} emptyHref={shareHref} /></div>
+        {(recentWindow ?? []).length > 0 && <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-border pt-4 text-xs text-muted-foreground">{(["link", "qr", "kiosk"] as const).filter((channel) => channelCounts[channel] > 0).map((channel) => <span key={channel}><strong className="font-semibold text-foreground">{channelCounts[channel]}</strong> via {channel}</span>)}</div>}
+      </section>
 
       <section aria-labelledby="recent-signatures-heading" className="overflow-hidden rounded-2xl border border-border bg-card shadow-card">
         <div className="flex items-center justify-between gap-4 border-b border-border px-5 py-4 sm:px-6">
@@ -128,15 +139,6 @@ export default async function DashboardPage() {
             </div>
           </>
         )}
-      </section>
-
-      <section aria-labelledby="activity-heading" className="rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div><h2 id="activity-heading" className="font-bold">Signing activity</h2><p className="mt-1 text-sm text-muted-foreground">Daily completed waivers over the last 30 days.</p></div>
-          <div className="flex flex-wrap gap-2 text-xs text-muted-foreground"><SummaryPill value={signedThisMonth ?? 0} label="this month" /><SummaryPill value={totalSigned ?? 0} label="all time" />{(flaggedThisMonth ?? 0) > 0 && <SummaryPill value={flaggedThisMonth ?? 0} label="flagged" warning />}</div>
-        </div>
-        <div className="mt-5"><SignaturesChart days={days} /></div>
-        {(recentWindow ?? []).length > 0 && <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-border pt-4 text-xs text-muted-foreground">{(["link", "qr", "kiosk"] as const).filter((channel) => channelCounts[channel] > 0).map((channel) => <span key={channel}><strong className="font-semibold text-foreground">{channelCounts[channel]}</strong> via {channel}</span>)}</div>}
       </section>
     </div>
   );

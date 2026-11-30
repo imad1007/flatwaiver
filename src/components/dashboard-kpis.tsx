@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { cookies } from "next/headers";
 import { CalendarDays, CircleCheck, ClipboardCheck, PenLine, type LucideIcon } from "lucide-react";
 import { getOrgCaller } from "@/lib/auth";
-import { computeDelta, isValidTimeZone, TIMEZONE_COOKIE, type DeltaTone } from "@/lib/dashboard-delta";
-import { getDashboardKpis, type DashboardKpis as Kpis } from "@/lib/dashboard-kpis";
+import { computeDelta, type DeltaTone } from "@/lib/dashboard-delta";
+import { getDashboardKpis, getRequestTimeZone, type DashboardKpis as Kpis } from "@/lib/dashboard-kpis";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TimezoneSync } from "@/components/timezone-sync";
@@ -38,11 +37,7 @@ interface KpiCardProps {
 
 /** Four KPI cards under the dashboard header. Never throws: failed metrics render "—". */
 export async function DashboardKpis() {
-  const cookieZone = (await cookies()).get(TIMEZONE_COOKIE)?.value;
-  const decoded = cookieZone ? safeDecode(cookieZone) : undefined;
-  // No business timezone is stored, so "today" follows the browser's zone
-  // (synced into a cookie by TimezoneSync); UTC until that cookie exists.
-  const timeZone = isValidTimeZone(decoded) ? decoded : "UTC";
+  const timeZone = await getRequestTimeZone();
 
   let kpis = UNAVAILABLE;
   try {
@@ -157,12 +152,4 @@ function KpiCard({ href, icon: Icon, label, value, badge, accessibleName }: KpiC
       </Card>
     </Link>
   );
-}
-
-function safeDecode(value: string): string | undefined {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return undefined;
-  }
 }
