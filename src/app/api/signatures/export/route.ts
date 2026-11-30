@@ -1,14 +1,18 @@
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 import { csvEscape, signerPhone, phoneCsvText } from "@/lib/csv";
+import { getOrgCaller } from "@/lib/auth";
+import { getRequestTimeZone } from "@/lib/dashboard-kpis";
+import { parseSignatureFilters } from "@/lib/signature-filters";
+import { filteredSignatures } from "@/lib/signatures-list";
 
 export const runtime = "nodejs";
 
 const BATCH_SIZE = 500;
 
 const HEADER = [
-  "id",
   "signer_name",
+  "id",
   "signer_email",
   "signer_dob",
   "is_minor",
@@ -43,13 +47,15 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Not authenticated." }, { status: 401 });
   }
 
-  const url = new URL(request.url);
-  const q = url.searchParams.get("q")?.trim() ?? "";
-  const email = url.searchParams.get("email")?.trim() ?? "";
-  const from = url.searchParams.get("from") ?? "";
-  const to = url.searchParams.get("to") ?? "";
-  const template = url.searchParams.get("template") ?? "";
-  const flaggedOnly = url.searchParams.get("flagged") === "1";
+  const caller = await getOrgCaller();
+  if (!caller) {
+    return NextResponse.json({ error: "Not authenticated." }, { status: 401 });
+  }
+
+  // Same filters, timezone and org scope as the /signatures list, so the
+  // export always contains exactly the rows (and count) shown there.
+  const filters = parseSignatureFilters(new URL(request.url).searchParams);
+  const timeZone = await getRequestTimeZone();
 
   // Supabase projects commonly cap a response at 1,000 rows. Page both lookup
   // tables so older versions never lose their names/numbers in large exports.
@@ -95,20 +101,16 @@ export async function GET(request: Request) {
 
       let offset = 0;
       for (;;) {
-        let query = supabase
-          .from("signed_waivers")
-          .select(
-            "id, signer_name, signer_email, signer_dob, is_minor, guardian_name, guardian_relationship, template_id, template_version_id, signed_at, ip, user_agent, signing_channel, consent_given, flagged, pdf_sha256, field_values, participants"
-          )
+        let query = filteredSignatures(
+          supabase,
+          caller.orgId,
+          filters,
+          timeZone,
+          "id, signer_name, signer_email, signer_dob, is_minor, guardian_name, guardian_relationship, template_id, template_version_id, signed_at, ip, user_agent, signing_channel, consent_given, flagged, pdf_sha256, field_values, participants",
+        )
           .order("signed_at", { ascending: false })
           .range(offset, offset + BATCH_SIZE - 1);
 
-        if (q) query = query.ilike("participant_search", `%${q}%`);
-        if (email) query = query.ilike("signer_email", `%${email}%`);
-        if (from) query = query.gte("signed_at", `${from}T00:00:00Z`);
-        if (to) query = query.lte("signed_at", `${to}T23:59:59Z`);
-        if (template) query = query.eq("template_id", template);
-        if (flaggedOnly) query = query.eq("flagged", true);
 
         const { data: rows, error } = await query;
         if (error) {
@@ -131,8 +133,8 @@ export async function GET(request: Request) {
             return;
           }
           const line = [
-            r.id,
             r.signer_name,
+            r.id,
             r.signer_email ?? "",
             r.signer_dob ?? "",
             r.is_minor ? "true" : "false",

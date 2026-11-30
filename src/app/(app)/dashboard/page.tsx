@@ -6,10 +6,12 @@ import { getOrgCaller } from "@/lib/auth";
 import { localDateKey } from "@/lib/daily-counts";
 import { getActivitySeries, monthStartInZone, parseActivityRange, type ActivityRange } from "@/lib/dashboard-activity";
 import { getRequestTimeZone } from "@/lib/dashboard-kpis";
+import { channelLabel, formatSignedAt, formatSignedAtFull } from "@/lib/signature-format";
 import { DashboardKpis, DashboardKpisSkeleton } from "@/components/dashboard-kpis";
 import { EmptyState } from "@/components/empty-state";
 import { GettingStarted, type GuideStep } from "@/components/getting-started";
 import { SignaturesChart } from "@/components/signatures-chart";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataLoadError } from "@/components/data-load-error";
 import { cn } from "@/lib/utils";
@@ -123,7 +125,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         ) : (
           <>
             <div className="divide-y divide-border md:hidden">
-              {recent.map((signature) => <RecentSignatureCard key={signature.id} signature={signature} waiverName={templateNames.get(signature.template_id)} />)}
+              {recent.map((signature) => <RecentSignatureCard key={signature.id} signature={signature} waiverName={templateNames.get(signature.template_id)} timeZone={timeZone} />)}
             </div>
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full min-w-[680px] text-left text-sm">
@@ -133,9 +135,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                     <tr key={signature.id} className="transition-colors hover:bg-muted/25">
                       <td className="px-6 py-3.5"><Link href={`/signatures/${signature.id}`} className="flex items-center gap-3 font-semibold hover:underline"><Initials name={signature.signer_name} /><span className="max-w-48 truncate">{signature.signer_name}</span></Link></td>
                       <td className="max-w-56 truncate px-5 py-3.5 text-muted-foreground">{templateNames.get(signature.template_id) ?? "Waiver"}</td>
-                      <td className="px-5 py-3.5 capitalize text-muted-foreground">{signature.signing_channel}</td>
+                      <td className="px-5 py-3.5"><Badge variant="secondary">{channelLabel(signature.signing_channel)}</Badge></td>
                       <td className="px-5 py-3.5"><StatusBadge flagged={signature.flagged} /></td>
-                      <td className="whitespace-nowrap px-6 py-3.5 text-right text-muted-foreground">{formatRecentDate(signature.signed_at)}</td>
+                      <td className="whitespace-nowrap px-6 py-3.5 text-right text-muted-foreground" title={formatSignedAtFull(signature.signed_at, timeZone)}>{formatSignedAt(signature.signed_at, timeZone)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -157,15 +159,13 @@ function StatusBadge({ flagged }: { flagged: boolean }) {
   return flagged ? <span className="inline-flex rounded-full bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300">Flagged</span> : <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300"><Check className="size-3" />Signed</span>;
 }
 
-function RecentSignatureCard({ signature, waiverName }: { signature: { id: string; signer_name: string; flagged: boolean; signed_at: string; signing_channel: string }; waiverName?: string }) {
+function RecentSignatureCard({ signature, waiverName, timeZone }: { signature: { id: string; signer_name: string; flagged: boolean; signed_at: string; signing_channel: string }; waiverName?: string; timeZone: string }) {
   return (
     <Link href={`/signatures/${signature.id}`} className="block p-4 transition-colors hover:bg-muted/25">
-      <div className="flex items-start gap-3"><Initials name={signature.signer_name} /><div className="min-w-0 flex-1"><div className="flex items-start justify-between gap-3"><p className="truncate font-semibold">{signature.signer_name}</p><StatusBadge flagged={signature.flagged} /></div><p className="mt-1 truncate text-sm text-muted-foreground">{waiverName ?? "Waiver"}</p><div className="mt-2 flex items-center justify-between gap-3 text-xs text-muted-foreground"><span className="capitalize">{signature.signing_channel}</span><time dateTime={signature.signed_at}>{formatRecentDate(signature.signed_at)}</time></div></div></div>
+      <div className="flex items-start gap-3"><Initials name={signature.signer_name} /><div className="min-w-0 flex-1"><div className="flex items-start justify-between gap-3"><p className="truncate font-semibold">{signature.signer_name}</p><StatusBadge flagged={signature.flagged} /></div><p className="mt-1 truncate text-sm text-muted-foreground">{waiverName ?? "Waiver"}</p><div className="mt-2 flex items-center justify-between gap-3 text-xs text-muted-foreground"><Badge variant="secondary">{channelLabel(signature.signing_channel)}</Badge><time dateTime={signature.signed_at} title={formatSignedAtFull(signature.signed_at, timeZone)}>{formatSignedAt(signature.signed_at, timeZone)}</time></div></div></div>
     </Link>
   );
 }
-
-function formatRecentDate(value: string) { return new Date(value).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); }
 
 /**
  * Chart range switcher. Plain links driven by ?range=, so the chart stays

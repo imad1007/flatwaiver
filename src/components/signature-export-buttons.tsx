@@ -1,6 +1,17 @@
 "use client";
 
 import { useId, useState } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { ZIP_MAX_FILES } from "@/lib/signature-filters";
 
 type ExportKind = "csv" | "pdfs";
 
@@ -22,13 +33,24 @@ const EXPORTS: Record<
   },
 };
 
-export function SignatureExportButtons({ query }: { query: string }) {
+/**
+ * CSV / ZIP exports of the CURRENT FILTERED set (all pages). `count` is the
+ * filtered total shown on the page, so the labels match what gets exported.
+ */
+export function SignatureExportButtons({ query, count }: { query: string; count: number }) {
   const errorId = useId();
   const [busy, setBusy] = useState<ExportKind | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [zipLimitOpen, setZipLimitOpen] = useState(false);
 
   async function download(kind: ExportKind) {
-    if (busy) return;
+    if (busy || count === 0) return;
+    // The ZIP is assembled in memory and the route refuses more than
+    // ZIP_MAX_FILES; explain that up front instead of failing after a wait.
+    if (kind === "pdfs" && count > ZIP_MAX_FILES) {
+      setZipLimitOpen(true);
+      return;
+    }
     const config = EXPORTS[kind];
     setBusy(kind);
     setError(null);
@@ -77,11 +99,11 @@ export function SignatureExportButtons({ query }: { query: string }) {
             key={kind}
             type="button"
             onClick={() => download(kind)}
-            disabled={busy !== null}
+            disabled={busy !== null || count === 0}
             aria-describedby={error ? errorId : undefined}
-            className="rounded-md border border-input px-4 py-2 text-sm font-semibold hover:border-ring disabled:cursor-wait disabled:opacity-60"
+            className="rounded-md border border-input px-4 py-2 text-sm font-semibold hover:border-ring disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {busy === kind ? config.busyLabel : config.label}
+            {busy === kind ? config.busyLabel : `${config.label} (${count.toLocaleString()})`}
           </button>
         );
       })}
@@ -90,6 +112,21 @@ export function SignatureExportButtons({ query }: { query: string }) {
           {error}
         </p>
       )}
+      <Dialog open={zipLimitOpen} onOpenChange={setZipLimitOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Too many PDFs for one ZIP</DialogTitle>
+            <DialogDescription>
+              {count.toLocaleString()} signatures match these filters. A ZIP can hold up to{" "}
+              {ZIP_MAX_FILES.toLocaleString()} signed PDFs, so it doesn&apos;t time out. Narrow the
+              date range or waiver and download in batches. The CSV export has no limit.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose render={<Button variant="outline" />}>Got it</DialogClose>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

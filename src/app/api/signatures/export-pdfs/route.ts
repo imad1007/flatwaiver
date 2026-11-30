@@ -2,12 +2,15 @@ import { NextResponse } from "next/server";
 import JSZip from "jszip";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getRequestTimeZone } from "@/lib/dashboard-kpis";
+import { ZIP_MAX_FILES, parseSignatureFilters } from "@/lib/signature-filters";
+import { filteredSignatures } from "@/lib/signatures-list";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
 
-/** Hard cap per ZIP — narrow the date range for more. */
-const MAX_FILES = 500;
+/** Hard cap per ZIP (assembled in memory) — narrow the filters for more. */
+const MAX_FILES = ZIP_MAX_FILES;
 
 /**
  * Bulk-download signed waiver PDFs as a single ZIP, honoring the same filters
@@ -31,28 +34,21 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "No profile." }, { status: 403 });
   }
 
-  const url = new URL(request.url);
-  const q = url.searchParams.get("q")?.trim() ?? "";
-  const email = url.searchParams.get("email")?.trim() ?? "";
-  const from = url.searchParams.get("from") ?? "";
-  const to = url.searchParams.get("to") ?? "";
-  const template = url.searchParams.get("template") ?? "";
-  const flaggedOnly = url.searchParams.get("flagged") === "1";
+  // Same filters, timezone and org scope as the /signatures list.
+  const filters = parseSignatureFilters(new URL(request.url).searchParams);
+  const timeZone = await getRequestTimeZone();
 
-  let query = supabase
-    .from("signed_waivers")
-    .select("id, signer_name, signed_at, pdf_path", { count: "exact" })
+  const { data: rows, error } = await filteredSignatures(
+    supabase,
+    profile.org_id,
+    filters,
+    timeZone,
+    "id, signer_name, signed_at, pdf_path",
+    { count: "exact" },
+  )
     .order("signed_at", { ascending: false })
+    .order("id", { ascending: false })
     .range(0, MAX_FILES); // one extra row to detect overflow
-
-  if (q) query = query.ilike("participant_search", `%${q}%`);
-  if (email) query = query.ilike("signer_email", `%${email}%`);
-  if (from) query = query.gte("signed_at", `${from}T00:00:00Z`);
-  if (to) query = query.lte("signed_at", `${to}T23:59:59Z`);
-  if (template) query = query.eq("template_id", template);
-  if (flaggedOnly) query = query.eq("flagged", true);
-
-  const { data: rows, error } = await query;
   if (error) {
     return NextResponse.json({ error: "Query failed." }, { status: 500 });
   }
@@ -65,7 +61,7 @@ export async function GET(request: Request) {
   if (rows.length > MAX_FILES) {
     return NextResponse.json(
       {
-        error: `More than ${MAX_FILES} signatures match. Narrow the date range and export in batches.`,
+        error: `More than ${MAX_FILES} signatures match. Narrow the filters and download in batches.`,
       },
       { status: 413 }
     );
