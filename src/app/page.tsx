@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import Image from "next/image";
+import styles from "./homepage.module.css";
 import {
   ArrowRight,
   BadgeCheck,
@@ -212,21 +213,22 @@ export default async function LandingPage() {
       <MarketingHeader />
       <main className="flex-1 overflow-x-clip">
         <Hero />
-        <IndustriesSection />
-        <HowItWorks />
-        <MobileSigningSection />
-        <Comparison />
-        <Features />
-        <HonestyStrip />
-        <TryIt />
-        <Bento />
-        <WhyWeBuiltThis />
-        <Testimonials />
-        <FounderNote />
-        <Pricing />
-        <Guides posts={posts} />
-        <Faq />
-        <FinalCta />
+        <div className={styles.content}>
+          <IndustriesSection />
+          <HowItWorks />
+          <MobileSigningSection />
+          <Comparison />
+          <Features />
+          <HonestyStrip />
+          <TryIt />
+          <Bento />
+          <WhyWeBuiltThis />
+          <Testimonials />
+          <Pricing />
+          <Guides posts={posts} />
+          <Faq />
+          <FinalCta />
+        </div>
       </main>
       <MarketingFooter />
     </>
@@ -289,6 +291,13 @@ function Guides({ posts }: { posts: BlogListItem[] }) {
 function Hero() {
   return (
     <section className="relative">
+      {/* Gradient mesh backdrop */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+        <div className="absolute -top-24 left-1/2 h-105 w-200 -translate-x-1/2 rounded-full bg-brand-500/15 blur-3xl dark:bg-brand-500/10" />
+        <div className="absolute top-40 right-[-10%] h-72 w-72 rounded-full bg-emerald-400/10 blur-3xl" />
+        <div className="absolute top-64 left-[-8%] h-64 w-64 rounded-full bg-brand-300/15 blur-3xl dark:bg-brand-700/15" />
+      </div>
+
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-20 pt-16 sm:px-6 lg:grid-cols-2 lg:gap-8 lg:pt-24">
         {/* Copy */}
         <div>
@@ -633,8 +642,11 @@ function HonestyStrip() {
   ];
 
   return (
-    <section className="bg-brand-950 py-20">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+    <section className="relative overflow-hidden bg-brand-950 py-16">
+      <div aria-hidden className="pointer-events-none absolute inset-0">
+        <div className="absolute -top-24 right-1/4 h-56 w-56 rounded-full bg-brand-500/20 blur-3xl" />
+      </div>
+      <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
         <Reveal>
           <div className="mx-auto max-w-2xl text-center">
             <p className="text-xs font-semibold uppercase tracking-widest text-brand-300">
@@ -799,42 +811,6 @@ function Testimonials() {
   );
 }
 
-/** Direct line to the founder. Real contact only — no testimonials or stats. */
-function FounderNote() {
-  return (
-    <section aria-labelledby="founder-heading" className="pt-4 pb-4">
-      <div className="mx-auto max-w-2xl px-4 sm:px-6">
-        <Reveal>
-          <div className="flex flex-col items-start gap-4 rounded-2xl border border-border bg-card p-5 shadow-card sm:flex-row sm:items-center sm:p-6">
-            <span
-              aria-hidden
-              className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-lg font-bold text-brand-600 dark:text-brand-300"
-            >
-              I
-            </span>
-            <div className="min-w-0">
-              <h2 id="founder-heading" className="font-bold">
-                Imad, founder of {APP.name}
-              </h2>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                Built and supported by the founder. Email me directly — I reply
-                within 24 hours.
-              </p>
-              <a
-                href={`mailto:${APP.supportEmail}`}
-                className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-primary underline underline-offset-4 hover:opacity-80"
-              >
-                <Mail className="size-3.5" aria-hidden />
-                {APP.supportEmail}
-              </a>
-            </div>
-          </div>
-        </Reveal>
-      </div>
-    </section>
-  );
-}
-
 function Pricing() {
   return (
     <section id="pricing" className="scroll-mt-20 py-20">
@@ -847,6 +823,10 @@ function Pricing() {
 
         <Reveal>
           <div className="relative mx-auto mt-12 max-w-md overflow-hidden rounded-3xl border-2 border-brand-500/50 bg-card p-8 shadow-pop">
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -top-16 -right-16 size-48 rounded-full bg-brand-500/10 blur-2xl"
+            />
             <p className="text-sm font-semibold uppercase tracking-widest text-brand-600 dark:text-brand-300">
               Everything, unlimited
             </p>
@@ -914,8 +894,12 @@ function Faq() {
 
 function FinalCta() {
   return (
-    <section className="bg-brand-950 py-20 text-center">
-      <div className="mx-auto max-w-3xl px-4 sm:px-6">
+    <section className="relative overflow-hidden bg-brand-950 py-20 text-center">
+      <div aria-hidden className="pointer-events-none absolute inset-0">
+        <div className="absolute -top-20 left-1/4 h-64 w-64 rounded-full bg-brand-500/25 blur-3xl" />
+        <div className="absolute -bottom-24 right-1/4 h-64 w-64 rounded-full bg-brand-400/15 blur-3xl" />
+      </div>
+      <div className="relative mx-auto max-w-3xl px-4 sm:px-6">
         <h2 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
           Unlimited waivers. ${APP.priceMonthlyUsd}/month. Flat.
         </h2>
