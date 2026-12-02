@@ -3,12 +3,15 @@ import fs from 'node:fs';
 import ts from 'typescript';
 import { createRequire } from 'node:module';
 import { sourceLabel, groupParticipants, csvRecord, CSV_COLUMNS, parseCsv } from '../src/lib/data-transfer-core.mjs';
+import * as timeHelpers from '../src/lib/time.ts';
 const require = createRequire(import.meta.url);
 const { renderToStaticMarkup } = require('react-dom/server');
 const jsx = require('react/jsx-runtime');
 let record;
 const db = { from(table) { return { select() { return this; }, eq() { return this; }, maybeSingle: async () => ({ error: null, data: ['signed_waivers','imported_waivers'].includes(table) ? record : table === 'waiver_templates' ? { name: 'Waiver' } : { version_number: 1 } }) }; } };
 const dependencies = {
+  '@/lib/time': timeHelpers,
+  '@/lib/org-timezone': { getViewerOrgTimezone: async () => 'UTC' },
   'react/jsx-runtime': jsx,
   '@/lib/auth': { requireOrgRole: async role => assert.equal(role,'owner') },
   '@/lib/data-transfer-core.mjs': { sourceLabel, groupParticipants },
