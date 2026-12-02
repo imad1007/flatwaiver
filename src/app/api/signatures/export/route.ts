@@ -98,6 +98,9 @@ export async function GET(request: Request) {
   }
 
   const encoder = new TextEncoder();
+  // signed_waivers is append-only. Freeze the upper boundary so a new signing
+  // during a multi-batch export cannot shift later offset pages.
+  const exportStartedAt = new Date().toISOString();
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -113,8 +116,9 @@ export async function GET(request: Request) {
           "id, signer_name, signer_email, signer_dob, is_minor, guardian_name, guardian_relationship, template_id, template_version_id, signed_at, ip, user_agent, signing_channel, consent_given, flagged, pdf_sha256, field_values, participants",
         )
           .order("signed_at", { ascending: false })
-          .range(offset, offset + BATCH_SIZE - 1);
-
+          .order("id", { ascending: false })
+          .range(offset, offset + BATCH_SIZE - 1)
+          .lte("signed_at", exportStartedAt);
 
         const { data: rows, error } = await query;
         if (error) {
