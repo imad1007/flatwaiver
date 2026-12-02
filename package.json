@@ -17,6 +17,7 @@
     "verify:public-signing-billing": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/verify-public-signing-billing.mjs",
     "verify:billing-lifecycle": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/verify-billing-lifecycle.mjs",
     "verify:csv-safety": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/verify-csv-safety.mjs",
+    "verify:timezones": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/verify-timezones.mjs",
     "verify:signing-validation": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/verify-signing-validation.mjs",
     "verify:renewal-idempotency": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/verify-renewal-idempotency.mjs",
     "verify:api-pagination": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/verify-api-pagination.mjs",

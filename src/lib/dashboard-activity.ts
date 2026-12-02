@@ -1,6 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
-import { dayStartInZone } from "@/lib/dashboard-delta";
+import { dayStartInZone } from "@/lib/time";
 import {
   bucketStarts,
   daysBetween,

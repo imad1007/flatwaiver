@@ -2,7 +2,8 @@ import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 import { csvEscape, signerPhone, phoneCsvText } from "@/lib/csv";
 import { getOrgCaller } from "@/lib/auth";
-import { getRequestTimeZone } from "@/lib/dashboard-kpis";
+import { getOrgTimezone } from "@/lib/org-timezone";
+import { dayKeyInTz, formatLocalTimestamp } from "@/lib/time";
 import { parseSignatureFilters } from "@/lib/signature-filters";
 import { filteredSignatures } from "@/lib/signatures-list";
 
@@ -21,6 +22,9 @@ const HEADER = [
   "waiver",
   "version_number",
   "signed_at_utc",
+  // Business-local wall time and the zone it is in (UTC column above stays canonical).
+  "signed_at_local",
+  "timezone",
   "ip",
   "user_agent",
   "signing_channel",
@@ -55,7 +59,7 @@ export async function GET(request: Request) {
   // Same filters, timezone and org scope as the /signatures list, so the
   // export always contains exactly the rows (and count) shown there.
   const filters = parseSignatureFilters(new URL(request.url).searchParams);
-  const timeZone = await getRequestTimeZone();
+  const timeZone = await getOrgTimezone(caller.orgId);
 
   // Supabase projects commonly cap a response at 1,000 rows. Page both lookup
   // tables so older versions never lose their names/numbers in large exports.
@@ -101,7 +105,7 @@ export async function GET(request: Request) {
 
       let offset = 0;
       for (;;) {
-        let query = filteredSignatures(
+        const query = filteredSignatures(
           supabase,
           caller.orgId,
           filters,
@@ -143,6 +147,8 @@ export async function GET(request: Request) {
             templateName,
             String(versionNumber),
             new Date(r.signed_at).toISOString(),
+            formatLocalTimestamp(r.signed_at, timeZone),
+            timeZone,
             r.ip ?? "",
             r.user_agent ?? "",
             r.signing_channel,
@@ -167,7 +173,7 @@ export async function GET(request: Request) {
     },
   });
 
-  const date = new Date().toISOString().slice(0, 10);
+  const date = dayKeyInTz(new Date(), timeZone);
   return new Response(stream, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",

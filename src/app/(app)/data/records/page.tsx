@@ -6,12 +6,15 @@ import {
   filterQuery,
   sourceLabel,
 } from "@/lib/data-transfer-core.mjs";
+import { getViewerOrgTimezone } from "@/lib/org-timezone";
+import { formatDateTime } from "@/lib/time";
 
 export default async function ImportedRecords({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string>>;
 }) {
+  const timeZone = await getViewerOrgTimezone();
   await requireOrgRole("owner");
   const params = await searchParams;
   const db = await createClient();
@@ -93,12 +96,12 @@ export default async function ImportedRecords({
                   {sourceLabel(r.source_provider)}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Imported date: {new Date(r.imported_at).toLocaleString()}
+                  Imported date: {formatDateTime(r.imported_at, timeZone)}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   Source signing date:{" "}
                   {r.original_signed_at
-                    ? new Date(r.original_signed_at).toLocaleString()
+                    ? formatDateTime(r.original_signed_at, timeZone)
                     : "Not provided"}{" "}
                   · {r.pdf_path ? "Original PDF available" : "Metadata only"}
                 </p>

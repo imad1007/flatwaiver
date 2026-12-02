@@ -2,10 +2,10 @@ import Link from "next/link";
 import { CalendarDays, CircleCheck, ClipboardCheck, PenLine, type LucideIcon } from "lucide-react";
 import { getOrgCaller } from "@/lib/auth";
 import { computeDelta, type DeltaTone } from "@/lib/dashboard-delta";
-import { getDashboardKpis, getRequestTimeZone, type DashboardKpis as Kpis } from "@/lib/dashboard-kpis";
+import { getDashboardKpis, type DashboardKpis as Kpis } from "@/lib/dashboard-kpis";
+import { getOrgTimezone } from "@/lib/org-timezone";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TimezoneSync } from "@/components/timezone-sync";
 import { cn } from "@/lib/utils";
 
 const UNAVAILABLE: Kpis = {
@@ -37,12 +37,10 @@ interface KpiCardProps {
 
 /** Four KPI cards under the dashboard header. Never throws: failed metrics render "—". */
 export async function DashboardKpis() {
-  const timeZone = await getRequestTimeZone();
-
   let kpis = UNAVAILABLE;
   try {
     const caller = await getOrgCaller();
-    if (caller) kpis = await getDashboardKpis(caller.orgId, timeZone);
+    if (caller) kpis = await getDashboardKpis(caller.orgId, await getOrgTimezone(caller.orgId));
   } catch (error) {
     console.error("Dashboard KPIs failed to load", error);
   }
@@ -63,7 +61,6 @@ export async function DashboardKpis() {
 
   return (
     <>
-      <TimezoneSync serverTimeZone={timeZone} />
       <ul aria-label="Key metrics" className={GRID}>
         {cards.map((card) => (
           <li key={card.label}>

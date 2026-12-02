@@ -11,6 +11,8 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { useOrgTimeZone } from "@/components/org-timezone-provider";
+import { formatDateTime } from "@/lib/time";
 
 type Template = { id: string; name: string };
 type Job = {
@@ -90,6 +92,7 @@ function csvHeaders(text: string, delimiter: string) {
   return result;
 }
 export function DataManagement({ templates }: { templates: Template[] }) {
+  const timeZone = useOrgTimeZone();
   const [tab, setTab] = useState("export"),
     [format, setFormat] = useState("csv"),
     [importType, setImportType] = useState("csv");
@@ -857,7 +860,7 @@ export function DataManagement({ templates }: { templates: Template[] }) {
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {j.created_at
-                      ? new Date(j.created_at).toLocaleString()
+                      ? formatDateTime(j.created_at, timeZone)
                       : ""}
                   </p>
                 </div>

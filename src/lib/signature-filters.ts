@@ -1,8 +1,11 @@
 /**
  * Signature list filters shared by /signatures and its CSV / ZIP exports, so
  * the list, its count and both exports always describe the same rows.
- * Pure (no imports): unit tested with `node --test --experimental-strip-types`.
+ * Pure (imports only the pure time helpers): unit tested with
+ * `node --test --experimental-strip-types`.
  */
+
+import { dayKeyInTz } from "./time.ts";
 
 export const PAGE_SIZE = 25;
 /** ZIP exports are assembled in memory; the route refuses more than this. */
@@ -98,9 +101,6 @@ export function exportParams(f: SignatureFilters): string {
   return filtersToParams(f, { page: 1, sort: "signed_desc" }).toString();
 }
 
-function localYmd(at: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(at);
-}
 function daysBetween(earlier: string, later: string): number {
   const ms = (ymd: string) => {
     const [y, m, d] = ymd.split("-").map(Number);
@@ -120,7 +120,7 @@ export function dateBounds(
   timeZone: string,
   dayStart: (daysAgo: number) => Date,
 ): { gte?: string; lt?: string } {
-  const today = localYmd(now, timeZone);
+  const today = dayKeyInTz(now, timeZone);
   switch (f.range) {
     case "today":
       return { gte: dayStart(0).toISOString() };

@@ -81,6 +81,8 @@ import { trackProductEvent } from "@/lib/product-analytics";
 import { draftContentSchema } from "@/lib/waiver-schema";
 import { SIGNER_LANGUAGES, signerLanguage, signerDirection, signerText } from "@/lib/signer-language";
 import { FRENCH_DEFAULT_CONSENT } from "@/lib/signer-consent";
+import { useOrgTimeZone } from "@/components/org-timezone-provider";
+import { formatDate, formatDateTime } from "@/lib/time";
 
 type VersionSummary = Pick<
   TemplateVersion,
@@ -138,6 +140,7 @@ export function WaiverEditor({
   versions: VersionSummary[];
   settings: React.ReactNode;
 }) {
+  const timeZone = useOrgTimeZone();
   const router = useRouter();
   const initial =
     template.draft_content ?? {
@@ -508,7 +511,7 @@ export function WaiverEditor({
           <div>
             <p className="text-sm font-semibold">Resume your previous edits</p>
             <p className="text-xs text-muted-foreground">
-              This tab kept a backup from {new Date(recovery.savedAt).toLocaleString()}.
+              This tab kept a backup from {formatDateTime(recovery.savedAt, timeZone)}.
             </p>
           </div>
           <div className="flex gap-2">
@@ -792,7 +795,7 @@ export function WaiverEditor({
               <p className="text-sm leading-relaxed text-muted-foreground">{APP.name} doesn&apos;t review waiver content for legal enforceability. You&apos;re responsible for the language and lawfulness of what you publish. Review every clause and have a lawyer check it for your state.</p>
             </SettingsSection>
             <SettingsSection title="Version history">
-              {versions.length === 0 ? <p className="text-sm text-muted-foreground">Not published yet. Publishing creates version 1.</p> : <ul className="divide-y divide-border text-sm">{versions.map((version) => <li key={version.id} className="flex items-center gap-3 py-2.5"><strong>v{version.version_number}</strong>{template.current_version_id === version.id && <Badge className="bg-success/15 text-success">live</Badge>}<span className="ml-auto text-xs text-muted-foreground">{new Date(version.created_at).toLocaleDateString()}</span></li>)}</ul>}
+              {versions.length === 0 ? <p className="text-sm text-muted-foreground">Not published yet. Publishing creates version 1.</p> : <ul className="divide-y divide-border text-sm">{versions.map((version) => <li key={version.id} className="flex items-center gap-3 py-2.5"><strong>v{version.version_number}</strong>{template.current_version_id === version.id && <Badge className="bg-success/15 text-success">live</Badge>}<span className="ml-auto text-xs text-muted-foreground">{formatDate(version.created_at, timeZone)}</span></li>)}</ul>}
               <p className="mt-2 text-xs text-muted-foreground">Published versions and signed records remain immutable.</p>
             </SettingsSection>
             <SettingsSection title={template.status === "archived" ? "Restore waiver" : "Archive waiver"} danger>

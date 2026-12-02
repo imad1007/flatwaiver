@@ -3,6 +3,7 @@ import "server-only";
 import { Resend } from "resend";
 import { APP, transactionalEmailFrom } from "@/lib/config";
 import { billingExpiryEmail, type BillingExpiryKind } from "@/lib/billing-expiry-email";
+import { formatEvidenceDateTime } from "@/lib/time";
 
 /** Billing notices throw on rejection so the durable queue never marks failures sent. */
 export async function sendBillingExpiryEmail(opts: {
@@ -69,6 +70,8 @@ export async function sendOwnerNotificationEmail(opts: {
   signerName: string;
   waiverName: string;
   signedAtIso: string;
+  /** Org business timezone for the displayed time (UTC is always shown too). */
+  timeZone: string;
   detailUrl: string;
   pdf: Buffer;
   recordId: string;
@@ -87,7 +90,7 @@ export async function sendOwnerNotificationEmail(opts: {
       attachments: [{ filename: `signed-waiver-${opts.recordId}.pdf`, content: opts.pdf, contentType: "application/pdf" }],
       html: `
         <p>The signed waiver PDF is attached for your records.</p>
-        <p><strong>${escapeHtml(opts.signerName)}</strong> signed <strong>${escapeHtml(opts.waiverName)}</strong> at ${opts.signedAtIso} (UTC).</p>
+        <p><strong>${escapeHtml(opts.signerName)}</strong> signed <strong>${escapeHtml(opts.waiverName)}</strong> on ${escapeHtml(formatEvidenceDateTime(opts.signedAtIso, opts.timeZone))}.</p>
         <p><a href="${opts.detailUrl}">View the signature record</a></p>
         <p>— ${APP.name}</p>
       `,
@@ -193,6 +196,8 @@ export async function sendFlaggedSignatureEmail(opts: {
   signerName: string;
   waiverName: string;
   signedAtIso: string;
+  /** Org business timezone for the displayed time (UTC is always shown too). */
+  timeZone: string;
   detailUrl: string;
   pdf: Buffer;
   recordId: string;
@@ -212,7 +217,7 @@ export async function sendFlaggedSignatureEmail(opts: {
       html: `
         <p>The signed waiver PDF is attached for your records.</p>
         <p><strong>${escapeHtml(opts.signerName)}</strong> signed
-        <strong>${escapeHtml(opts.waiverName)}</strong> at ${opts.signedAtIso} (UTC),
+        <strong>${escapeHtml(opts.waiverName)}</strong> on ${escapeHtml(formatEvidenceDateTime(opts.signedAtIso, opts.timeZone))},
         and one of their answers matched a flag you configured.</p>
         <p><a href="${opts.detailUrl}">Review the responses</a> before admitting the participant.</p>
         <p>— ${APP.name}</p>
