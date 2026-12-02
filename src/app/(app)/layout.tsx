@@ -14,6 +14,10 @@ import { businessNameMissing } from "@/lib/types";
 import { hasAppAccess } from "@/lib/billing-access";
 import { billingLifecyclePhase } from "@/lib/billing-lifecycle";
 import { daysLeftUntil } from "@/lib/dates";
+import { canManageBranding, normalizeRole } from "@/lib/permissions";
+import { DEFAULT_TIME_ZONE, normalizeTimeZone } from "@/lib/time";
+import { OrgTimeZoneProvider } from "@/components/org-timezone-provider";
+import { OrgTimezoneDetect } from "@/components/org-timezone-detect";
 
 /** ISO timestamp N days ago. Module scope so the impure time read stays out of render. */
 function daysAgoIso(days: number): string {
@@ -44,7 +48,7 @@ export default async function AppLayout({
   const admin = createAdminClient();
   const { data: profile, error: profileError } = await admin
     .from("profiles")
-    .select("org_id")
+    .select("org_id, role")
     .eq("id", user.id)
     .single();
   if (profileError || !profile) {
@@ -53,7 +57,7 @@ export default async function AppLayout({
 
   const [orgResult, subscriptionResult, flaggedResult] =
     await Promise.all([
-      admin.from("organizations").select("name").eq("id", profile.org_id).single(),
+      admin.from("organizations").select("name, timezone, timezone_set_manually").eq("id", profile.org_id).single(),
       admin
         .from("subscriptions")
         .select("status, trial_ends_at, public_signing_suspended_at")
@@ -77,6 +81,12 @@ export default async function AppLayout({
   const org = orgResult.data;
   const subscription = subscriptionResult.data;
   const flaggedCount = flaggedResult.count;
+  // Backfill the business timezone once from an owner/admin's browser while it
+  // is still the untouched UTC default (never after a manual choice).
+  const detectTimezone =
+    canManageBranding(normalizeRole(profile.role)) &&
+    org.timezone === DEFAULT_TIME_ZONE &&
+    org.timezone_set_manually !== true;
 
   // Profile-completion gate: no business name yet (missing, or the email
   // placeholder from OAuth bootstrap) → finish setup first. /onboarding lives
@@ -121,6 +131,7 @@ export default async function AppLayout({
   }
 
   return (
+    <OrgTimeZoneProvider timeZone={normalizeTimeZone(org.timezone)}>
     <AppShell
       email={user.email ?? ""}
       orgName={org?.name ?? APP.name}
@@ -134,8 +145,10 @@ export default async function AppLayout({
         />
       }
     >
+      {detectTimezone && <OrgTimezoneDetect />}
       {children}
     </AppShell>
+    </OrgTimeZoneProvider>
   );
 }
 
