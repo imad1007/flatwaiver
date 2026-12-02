@@ -10,6 +10,7 @@ import {
   renderToBuffer,
 } from "@react-pdf/renderer";
 import { sha256Hex } from "@/lib/canonical";
+import { formatEvidenceDateTime } from "@/lib/time";
 import { MultilingualText as Text } from "./multilingual-text";
 import type { SigningChannel, WaiverBlock, WaiverField } from "@/lib/types";
 
@@ -34,6 +35,8 @@ export interface SignedPdfInput {
   guardianSignatureDataUrl: string | null;
   consentText: string;
   signedAtIso: string;
+  /** Org business timezone for displayed times. Display only: the UTC instant is always printed too. */
+  timeZone: string;
   ip: string | null;
   userAgent: string | null;
   channel: SigningChannel;
@@ -117,7 +120,7 @@ function WaiverPdf({
           {input.waiverName}
         </Text>
 
-        <Text style={styles.meta}>SIGNED WAIVER  |  Version {input.versionNumber}  |  {displayDate(input.signedAtIso)}</Text>
+        <Text style={styles.meta}>SIGNED WAIVER  |  Version {input.versionNumber}  |  {displayDate(input.signedAtIso, input.timeZone)}</Text>
 
         {input.blocks.map((block, i) => {
           if (block.type === "heading") {
@@ -168,7 +171,7 @@ function WaiverPdf({
           {input.participants.map((participant, index) => <View key={index} wrap={false} style={styles.signatureCard}>
             <Text style={styles.heading}>{index + 1}. {participant.fullName}</Text>
             <Text>Date of birth: {participant.dateOfBirth ?? "Not recorded"}</Text>
-            <Text>Participant signature — {displayDate(input.signedAtIso)}</Text>
+            <Text>Participant signature — {displayDate(input.signedAtIso, input.timeZone)}</Text>
             {/* eslint-disable-next-line jsx-a11y/alt-text */}
             <Image src={participant.signatureDataUrl} style={styles.signatureImage} />
             {participant.isMinor && <>
@@ -191,8 +194,8 @@ function WaiverPdf({
             </View>
           )}
           <View style={styles.row}>
-            <Text style={styles.label}>Signed at (UTC)</Text>
-            <Text style={styles.value}>{displayDate(input.signedAtIso)}</Text>
+            <Text style={styles.label}>Signed at</Text>
+            <Text style={styles.value}>{displayDate(input.signedAtIso, input.timeZone)}</Text>
           </View>
           {/* eslint-disable-next-line jsx-a11y/alt-text */}
           <Image src={input.signatureDataUrl} style={styles.signatureImage} />
@@ -232,6 +235,7 @@ function WaiverPdf({
         <EvidenceRow label="Signer email" value={input.signerEmail ?? "—"} />
         {input.participants && <EvidenceRow label="Group participants" value={input.participants.map((p, i) => `${i + 1}. ${p.fullName}`).join("; ")} />}
         <EvidenceRow label="Signed at (UTC)" value={input.signedAtIso} />
+        <EvidenceRow label="Signed at (business time)" value={`${displayDate(input.signedAtIso, input.timeZone)} · ${input.timeZone}`} />
         <EvidenceRow label="IP address" value={input.ip ?? "—"} />
         <EvidenceRow label="User agent" value={input.userAgent ?? "—"} />
         <EvidenceRow label="Signing channel" value={input.channel} />
@@ -309,8 +313,7 @@ function wrapHash(value: string): string {
   return value.match(/.{1,32}/g)?.join("\n") ?? value;
 }
 
-function displayDate(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(date) + " UTC";
+/** "Nov 30, 2026 · 7:41 AM EST (12:41:44 UTC)": business-local time, always with the exact UTC time. */
+function displayDate(value: string, timeZone: string): string {
+  return formatEvidenceDateTime(value, timeZone);
 }

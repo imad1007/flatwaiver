@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import JSZip from "jszip";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getRequestTimeZone } from "@/lib/dashboard-kpis";
+import { getOrgTimezone } from "@/lib/org-timezone";
+import { dayKeyInTz } from "@/lib/time";
 import { ZIP_MAX_FILES, parseSignatureFilters } from "@/lib/signature-filters";
 import { filteredSignatures } from "@/lib/signatures-list";
 
@@ -36,7 +37,7 @@ export async function GET(request: Request) {
 
   // Same filters, timezone and org scope as the /signatures list.
   const filters = parseSignatureFilters(new URL(request.url).searchParams);
-  const timeZone = await getRequestTimeZone();
+  const timeZone = await getOrgTimezone(profile.org_id);
 
   const { data: rows, error } = await filteredSignatures(
     supabase,
@@ -90,7 +91,7 @@ export async function GET(request: Request) {
       );
     }
 
-    const date = row.signed_at.slice(0, 10);
+    const date = dayKeyInTz(row.signed_at, timeZone);
     const safeName = row.signer_name.replace(/[^\p{L}\p{N} _.-]/gu, "").slice(0, 60).trim() || "signer";
     let name = `${date} ${safeName}.pdf`;
     for (let n = 2; usedNames.has(name); n++) name = `${date} ${safeName} (${n}).pdf`;
@@ -100,7 +101,7 @@ export async function GET(request: Request) {
   }
 
   const archive = await zip.generateAsync({ type: "nodebuffer", compression: "STORE" });
-  const today = new Date().toISOString().slice(0, 10);
+  const today = dayKeyInTz(new Date(), timeZone);
 
   return new Response(new Uint8Array(archive), {
     headers: {

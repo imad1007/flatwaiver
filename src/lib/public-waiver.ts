@@ -3,6 +3,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { canAcceptPublicSignatures } from "@/lib/billing-lifecycle";
 import type { DocumentDisplay, OrgBranding, PhotoMode, TemplateVersion } from "@/lib/types";
+import { normalizeTimeZone } from "@/lib/time";
 
 export interface PublicBranding {
   /** Hex brand color, validated. */
@@ -17,6 +18,8 @@ export interface PublicWaiver {
   templateId: string;
   orgId: string;
   orgName: string;
+  /** Org business timezone (IANA); display only. */
+  orgTimeZone: string;
   name: string;
   slug: string;
   version: TemplateVersion;
@@ -62,7 +65,7 @@ export async function getPublishedWaiverBySlug(
       .single(),
     admin
       .from("organizations")
-      .select("name, branding")
+      .select("name, branding, timezone")
       .eq("id", template.org_id)
       .single(),
     admin
@@ -99,6 +102,8 @@ export async function getPublishedWaiverBySlug(
     templateId: template.id,
     orgId: template.org_id,
     orgName: org.name,
+    /** Business timezone for local times printed on the PDF and emails. */
+    orgTimeZone: normalizeTimeZone(org.timezone),
     name: template.name,
     slug: template.slug,
     version: version as TemplateVersion,

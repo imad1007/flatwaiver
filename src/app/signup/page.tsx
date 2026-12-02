@@ -11,6 +11,7 @@ import { AuthPassword } from "@/components/auth-password";
 import { ArrowRight, Loader2, MailCheck } from "lucide-react";
 import { AuthDivider, GoogleAuthButton } from "@/components/google-auth-button";
 import { safeInternalPath } from "@/lib/safe-redirect";
+import { browserTimeZone } from "@/lib/time";
 
 const VOLUME_BANDS = ["<100", "100-300", "300-1000", "1000+"] as const;
 const VOLUME_LABELS: Record<string, string> = {
@@ -59,6 +60,8 @@ function SignupForm() {
           data: {
             business_name: businessName,
             waiver_volume_band: volumeBand,
+            // Seeds the new organization's business timezone (bootstrap validates it).
+            timezone: browserTimeZone(),
           },
           emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
         },

@@ -4,6 +4,8 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useOrgTimeZone } from "@/components/org-timezone-provider";
+import { formatDate, formatDateTime } from "@/lib/time";
 import {
   createApiKey,
   revokeApiKey,
@@ -94,6 +96,7 @@ function Secret({ label, value }: { label: string; value: string }) {
 }
 
 function ApiKeys({ apiBaseUrl, keys }: { apiBaseUrl: string; keys: KeyRow[] }) {
+  const timeZone = useOrgTimeZone();
   const [name, setName] = useState("");
   const [newKey, setNewKey] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -167,7 +170,7 @@ function ApiKeys({ apiBaseUrl, keys }: { apiBaseUrl: string; keys: KeyRow[] }) {
               <p className="font-mono text-xs text-muted-foreground">
                 {k.prefix}… ·{" "}
                 {k.lastUsedAt
-                  ? `last used ${new Date(k.lastUsedAt).toLocaleDateString()}`
+                  ? `last used ${formatDate(k.lastUsedAt, timeZone)}`
                   : "never used"}
               </p>
             </div>
@@ -188,6 +191,7 @@ function Webhooks({
   webhooks: WebhookRow[];
   deliveries: DeliveryRow[];
 }) {
+  const timeZone = useOrgTimeZone();
   const [url, setUrl] = useState("");
   const [secret, setSecret] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -285,7 +289,7 @@ function Webhooks({
                   {d.ok ? `✓ ${d.statusCode ?? ""}` : `✗ ${d.statusCode ?? d.error ?? "failed"}`}
                 </span>
                 <time className="text-muted-foreground">
-                  {new Date(d.createdAt).toLocaleString()}
+                  {formatDateTime(d.createdAt, timeZone)}
                 </time>
               </li>
             ))}

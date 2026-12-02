@@ -8,6 +8,8 @@ import { EmptyState } from "@/components/empty-state";
 import { DataLoadError } from "@/components/data-load-error";
 import { getOrgCaller } from "@/lib/auth";
 import { roleAtLeast } from "@/lib/permissions";
+import { getOrgTimezone } from "@/lib/org-timezone";
+import { formatDate, startOfDayInTz } from "@/lib/time";
 import type { SignedWaiver, WaiverField } from "@/lib/types";
 
 type FrontDeskSignature = Pick<SignedWaiver,
@@ -35,8 +37,8 @@ export default async function CheckinPage({
 
   const supabase = await createClient();
 
-  const todayStart = new Date();
-  todayStart.setUTCHours(0, 0, 0, 0);
+  const timeZone = await getOrgTimezone(caller.orgId);
+  const todayStart = startOfDayInTz(new Date(), timeZone);
 
   // Search all authorized records before pagination, including historical versions.
   let sigQuery = (q
@@ -212,10 +214,11 @@ export default async function CheckinPage({
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">
                       {q
-                        ? new Date(s.signed_at).toLocaleDateString()
-                        : new Date(s.signed_at).toLocaleTimeString(undefined, {
+                        ? formatDate(s.signed_at, timeZone)
+                        : new Date(s.signed_at).toLocaleTimeString("en-US", {
                             hour: "numeric",
                             minute: "2-digit",
+                            timeZone,
                           })}
                     </td>
                     <td className="px-4 py-3">

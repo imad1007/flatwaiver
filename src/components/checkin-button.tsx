@@ -5,6 +5,8 @@ import { CircleCheck, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { checkIn, undoCheckIn } from "@/app/(app)/checkin/actions";
 import { Button } from "@/components/ui/button";
+import { useOrgTimeZone } from "@/components/org-timezone-provider";
+import { formatTime } from "@/lib/time";
 
 /** One-tap check-in / undo for a signature row on the Front desk page. */
 export function CheckinButton({
@@ -19,6 +21,7 @@ export function CheckinButton({
   checkedInAt?: string;
   canCheckIn: boolean;
 }) {
+  const timeZone = useOrgTimeZone();
   const [isPending, startTransition] = useTransition();
 
   if (checkinId) {
@@ -27,10 +30,7 @@ export function CheckinButton({
         <span className="inline-flex items-center gap-1 text-sm font-medium text-success">
           <CircleCheck className="size-4" />
           {checkedInAt
-            ? new Date(checkedInAt).toLocaleTimeString(undefined, {
-                hour: "numeric",
-                minute: "2-digit",
-              })
+            ? formatTime(checkedInAt, timeZone)
             : "Checked in"}
         </span>
         {canCheckIn && (

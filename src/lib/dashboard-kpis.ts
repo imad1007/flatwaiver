@@ -1,23 +1,6 @@
 import "server-only";
-import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
-import { dayStartInZone, isValidTimeZone, TIMEZONE_COOKIE } from "@/lib/dashboard-delta";
-
-/**
- * Timezone for dashboard "today" boundaries. No business timezone is stored,
- * so this is the browser's zone (synced into a cookie by TimezoneSync), or UTC
- * until that cookie exists. Shared by the KPI cards and the activity chart.
- */
-export async function getRequestTimeZone(): Promise<string> {
-  const raw = (await cookies()).get(TIMEZONE_COOKIE)?.value;
-  let decoded: string | undefined;
-  try {
-    decoded = raw ? decodeURIComponent(raw) : undefined;
-  } catch {
-    decoded = undefined;
-  }
-  return isValidTimeZone(decoded) ? decoded : "UTC";
-}
+import { dayStartInZone } from "@/lib/time";
 
 /** A metric value, or null when its query failed (the card renders "—"). */
 type Count = number | null;
@@ -35,7 +18,7 @@ export interface DashboardKpis {
 /**
  * Counts for the four dashboard KPI cards, scoped to `orgId` (RLS also limits
  * every query to the caller's org). Day boundaries are local midnights in
- * `timeZone`. Count-only queries (`head: true`), all in parallel; a failing
+ * `timeZone` (the org's business timezone). Count-only queries (`head: true`), all in parallel; a failing
  * query yields null for that metric instead of throwing.
  */
 export async function getDashboardKpis(orgId: string, timeZone: string): Promise<DashboardKpis> {

@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { dayStartInZone } from "@/lib/dashboard-delta";
+import { dayStartInZone } from "@/lib/time";
 import {
   PAGE_SIZE,
   applySignatureFilters,

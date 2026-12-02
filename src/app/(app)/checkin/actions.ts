@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireOrgRole } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getOrgTimezone } from "@/lib/org-timezone";
+import { startOfDayInTz } from "@/lib/time";
 
 const idSchema = z.string().uuid("Invalid check-in record.");
 
@@ -22,8 +24,8 @@ export async function checkIn(rawSignedWaiverId: string) {
   if (signatureError) throw new Error("Couldn't verify the signature. Please try again.");
   if (!signature) throw new Error("Signature not found.");
 
-  const todayStart = new Date();
-  todayStart.setUTCHours(0, 0, 0, 0);
+  // One check-in per business day: local midnight in the org timezone.
+  const todayStart = startOfDayInTz(new Date(), await getOrgTimezone(caller.orgId));
   const { data: existing, error: existingError } = await admin
     .from("checkins")
     .select("id")

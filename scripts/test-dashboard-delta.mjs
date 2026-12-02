@@ -1,7 +1,8 @@
 // Run: node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/test-dashboard-delta.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computeDelta, dayStartInZone, isValidTimeZone } from "../src/lib/dashboard-delta.ts";
+import { computeDelta } from "../src/lib/dashboard-delta.ts";
+import { dayStartInZone, isValidTimeZone } from "../src/lib/time.ts";
 
 test("computeDelta: 10 vs 5 is +100%", () => {
   assert.deepEqual(computeDelta(10, 5), { label: "+100%", tone: "positive", spoken: "up 100%" });

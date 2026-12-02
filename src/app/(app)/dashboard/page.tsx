@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getOrgCaller } from "@/lib/auth";
 import { localDateKey } from "@/lib/daily-counts";
 import { getActivitySeries, monthStartInZone, parseActivityRange, type ActivityRange } from "@/lib/dashboard-activity";
-import { getRequestTimeZone } from "@/lib/dashboard-kpis";
+import { getOrgTimezone } from "@/lib/org-timezone";
 import { channelLabel, formatSignedAt, formatSignedAtFull } from "@/lib/signature-format";
 import { DashboardKpis, DashboardKpisSkeleton } from "@/components/dashboard-kpis";
 import { EmptyState } from "@/components/empty-state";
@@ -19,7 +19,9 @@ import { cn } from "@/lib/utils";
 const RANGE_LABELS: Record<ActivityRange, string> = { "30d": "last 30 days", month: "this month", all: "all time" };
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
-  const [supabase, timeZone, caller, params] = await Promise.all([createClient(), getRequestTimeZone(), getOrgCaller(), searchParams]);
+  const [supabase, caller, params] = await Promise.all([createClient(), getOrgCaller(), searchParams]);
+  // Business timezone: "today", this month and the chart buckets are org-local.
+  const timeZone = await getOrgTimezone(caller?.orgId);
   const range = parseActivityRange(params.range);
   const now = new Date();
   // "This month" uses the same timezone as the KPI cards and the chart.

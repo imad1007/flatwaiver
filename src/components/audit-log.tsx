@@ -1,4 +1,5 @@
 import type { AuditLogEntry } from "@/lib/types";
+import { formatDateTime } from "@/lib/time";
 
 const ACTION_LABEL: Record<string, string> = {
   "member.invited": "invited",
@@ -27,7 +28,7 @@ function describe(entry: AuditLogEntry): string {
   return `${who} ${verb}${target}${suffix}`;
 }
 
-export function AuditLog({ entries }: { entries: AuditLogEntry[] }) {
+export function AuditLog({ entries, timeZone }: { entries: AuditLogEntry[]; timeZone: string }) {
   return (
     <section className="rounded-xl border border-border">
       <div className="border-b border-border px-5 py-3">
@@ -44,7 +45,7 @@ export function AuditLog({ entries }: { entries: AuditLogEntry[] }) {
             <li key={e.id} className="flex flex-wrap items-baseline justify-between gap-2 px-5 py-2.5">
               <span className="text-sm">{describe(e)}</span>
               <time className="text-xs text-muted-foreground" dateTime={e.created_at}>
-                {new Date(e.created_at).toLocaleString()}
+                {formatDateTime(e.created_at, timeZone)}
               </time>
             </li>
           ))}

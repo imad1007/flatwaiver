@@ -4,6 +4,8 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useOrgTimeZone } from "@/components/org-timezone-provider";
+import { formatDate } from "@/lib/time";
 import {
   inviteMember,
   revokeInvite,
@@ -237,6 +239,7 @@ function MemberRow({
 }
 
 function InviteRow({ invite, manage }: { invite: Invite; manage: boolean }) {
+  const timeZone = useOrgTimeZone();
   const [pending, start] = useTransition();
   function onRevoke() {
     start(async () => {
@@ -254,7 +257,7 @@ function InviteRow({ invite, manage }: { invite: Invite; manage: boolean }) {
         <p className="truncate text-sm font-medium">{invite.email}</p>
         <p className="text-xs text-muted-foreground">
           Invited as {ROLE_LABEL[invite.role]} · expires{" "}
-          {new Date(invite.expiresAt).toLocaleDateString()}
+          {formatDate(invite.expiresAt, timeZone)}
         </p>
       </div>
       {manage && (

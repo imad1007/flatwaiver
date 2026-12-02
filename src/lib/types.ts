@@ -103,6 +103,10 @@ export interface Organization {
   name: string;
   waiver_volume_band: string | null;
   branding: OrgBranding | null;
+  /** IANA zone for "today", daily charts, exports and PDF display dates. */
+  timezone: string;
+  /** True once an owner/admin picked the zone; auto-detect never overwrites it. */
+  timezone_set_manually: boolean;
   created_at: string;
 }
 

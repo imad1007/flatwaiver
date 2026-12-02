@@ -351,6 +351,7 @@ export async function POST(
       guardianSignatureDataUrl: payload.guardianSignatureDataUrl ?? null,
       consentText: version.consent_text,
       signedAtIso,
+      timeZone: waiver.orgTimeZone,
       ip: clientIp,
       userAgent,
       channel: payload.channel,
@@ -461,6 +462,7 @@ export async function POST(
     waiverName: waiver.name,
     orgName: waiver.orgName,
     signedAtIso,
+    timeZone: waiver.orgTimeZone,
     flagged,
   });
 
@@ -600,6 +602,7 @@ async function sendEmails(opts: {
   waiverName: string;
   orgName: string;
   signedAtIso: string;
+  timeZone: string;
   flagged: boolean;
 }) {
   try {
@@ -637,6 +640,7 @@ async function sendEmails(opts: {
             signerName: opts.signerName,
             waiverName: opts.waiverName,
             signedAtIso: opts.signedAtIso,
+            timeZone: opts.timeZone,
             detailUrl,
             pdf: opts.pdf,
             recordId: opts.recordId,
@@ -659,6 +663,7 @@ async function sendEmails(opts: {
           signerName: opts.signerName,
           waiverName: opts.waiverName,
           signedAtIso: opts.signedAtIso,
+          timeZone: opts.timeZone,
           detailUrl,
           pdf: opts.pdf,
           recordId: opts.recordId,

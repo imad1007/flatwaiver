@@ -1,7 +1,10 @@
 /**
- * Pure helper for the dashboard activity chart. No imports, so it can be unit
- * tested directly with `node --test --experimental-strip-types`.
+ * Pure helper for the dashboard activity chart. Imports only the pure time
+ * helpers, so it can be unit tested directly with
+ * `node --test --experimental-strip-types`.
  */
+
+import { dayKeyInTz } from "./time.ts";
 
 export interface DayCount {
   /** Local calendar date in the chart's timezone (yyyy-mm-dd). */
@@ -13,8 +16,7 @@ export type Granularity = "day" | "week" | "month";
 
 /** Local calendar date (yyyy-mm-dd) of `at` in `timeZone`. */
 export function localDateKey(at: Date, timeZone: string): string {
-  // en-CA formats as yyyy-mm-dd.
-  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(at);
+  return dayKeyInTz(at, timeZone);
 }
 
 const DAY_MS = 86_400_000;

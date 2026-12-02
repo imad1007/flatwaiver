@@ -5,7 +5,7 @@ import {
   applySignatureFilters, dateBounds, escapeLike, exportParams, filtersToParams, hasActiveFilters,
   nameSearchFilter, nextSort, pageItems, parseSignatureFilters, showingRange,
 } from "../src/lib/signature-filters.ts";
-import { dayStartInZone } from "../src/lib/dashboard-delta.ts";
+import { dayStartInZone } from "../src/lib/time.ts";
 
 const NOW = new Date("2026-11-30T15:00:00Z");
 const day = (tz) => (daysAgo) => dayStartInZone(NOW, tz, daysAgo);

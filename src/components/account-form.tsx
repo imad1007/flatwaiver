@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/client";
 import { updateBusinessName } from "@/app/(app)/settings/account/actions";
 import { Button } from "@/components/ui/button";
 import { SignOutButton } from "@/components/sign-out-button";
+import { TimezoneSetting } from "@/components/timezone-setting";
+import type { TimeZoneGroup } from "@/lib/time";
 
 const inputClass =
   "w-full rounded-md border border-input bg-card px-3 py-2 text-sm focus:border-ring focus:outline-none";
@@ -15,11 +17,15 @@ export function AccountForm({
   orgName,
   canEditBusiness,
   signedWaiverEmails,
+  timeZone,
+  timeZoneGroups,
 }: {
   email: string;
   orgName: string;
   canEditBusiness: boolean;
   signedWaiverEmails: boolean;
+  timeZone: string;
+  timeZoneGroups: TimeZoneGroup[];
 }) {
   const [name, setName] = useState(orgName);
   const [isPending, startTransition] = useTransition();
@@ -156,6 +162,8 @@ export function AccountForm({
           </p>
         )}
       </section>
+
+      <TimezoneSetting timeZone={timeZone} groups={timeZoneGroups} canEdit={canEditBusiness} />
 
       {/* Password */}
       <section className="rounded-xl border border-border p-5">

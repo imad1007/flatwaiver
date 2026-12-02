@@ -12,12 +12,15 @@ import { daysLeftUntil } from "@/lib/dates";
 import { canManageBilling } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import type { Subscription } from "@/lib/types";
+import { getViewerOrgTimezone } from "@/lib/org-timezone";
+import { formatDate } from "@/lib/time";
 
 export default async function BillingPage({
   searchParams,
 }: {
   searchParams: Promise<{ checkout?: string; checkout_id?: string }>;
 }) {
+  const timeZone = await getViewerOrgTimezone();
   const { checkout, checkout_id: checkoutId } = await searchParams;
   const caller = await getOrgCaller();
   if (!caller) redirect("/login");
@@ -90,7 +93,7 @@ export default async function BillingPage({
             <>
               <p className="mb-4 text-sm">
                 Subscription <strong className="text-success">active</strong>
-                {sub.current_period_end && <> · renews {new Date(sub.current_period_end).toLocaleDateString()}</>}.
+                {sub.current_period_end && <> · renews {formatDate(sub.current_period_end, timeZone)}</>}.
               </p>
               {portalEndpoint && canManage && (
                 <BillingButton endpoint={portalEndpoint} label="Manage subscription" />

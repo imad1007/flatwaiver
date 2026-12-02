@@ -4,6 +4,7 @@ import type { User } from "@supabase/supabase-js";
 import { logAudit } from "@/lib/audit";
 import { APP } from "@/lib/config";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { normalizeTimeZone } from "@/lib/time";
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 type ProfileSummary = { id: string; org_id: string; role: string };
@@ -32,12 +33,16 @@ export async function ensureBootstrapped(user: User): Promise<void> {
   const meta = (user.user_metadata ?? {}) as {
     business_name?: string;
     waiver_volume_band?: string;
+    timezone?: string;
   };
   const { data: org, error: orgError } = await admin
     .from("organizations")
     .insert({
       name: meta.business_name || user.email || "My Business",
       waiver_volume_band: meta.waiver_volume_band ?? null,
+      // Browser zone captured at signup. OAuth signups carry none; they stay
+      // UTC until OrgTimezoneDetect fills it in on the first app visit.
+      timezone: normalizeTimeZone(meta.timezone),
     })
     .select("id, created_at")
     .single();

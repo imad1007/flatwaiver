@@ -1,10 +1,8 @@
 /**
- * Pure helpers for the dashboard KPI cards. No imports, so they can be unit
+ * Pure helpers for the dashboard KPI cards (timezone math lives in
+ * src/lib/time.ts). No imports, so they can be unit
  * tested directly with `node --test --experimental-strip-types`.
  */
-
-/** Cookie holding the browser's IANA timezone (written by TimezoneSync). */
-export const TIMEZONE_COOKIE = "fw_tz";
 
 export type DeltaTone = "positive" | "negative" | "neutral";
 
@@ -31,53 +29,3 @@ export function computeDelta(current: number, previous: number): Delta {
   return { label: "0%", tone: "neutral", spoken: "unchanged" };
 }
 
-/** True when `timeZone` is an IANA zone this runtime understands. */
-export function isValidTimeZone(timeZone: string | undefined | null): timeZone is string {
-  if (!timeZone || timeZone.length > 64) return false;
-  try {
-    new Intl.DateTimeFormat("en-US", { timeZone });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/** Milliseconds `timeZone` is ahead of UTC at instant `at`. */
-function zoneOffsetMs(at: Date, timeZone: string): number {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", {
-      timeZone,
-      hourCycle: "h23",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    })
-      .formatToParts(at)
-      .map((part) => [part.type, part.value]),
-  );
-  const asUtc = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute, +parts.second);
-  return asUtc - Math.floor(at.getTime() / 1000) * 1000;
-}
-
-/**
- * The UTC instant of local midnight in `timeZone`, `daysAgo` calendar days
- * before the local date of `now`. DST-safe (offset is re-read at the result).
- */
-export function dayStartInZone(now: Date, timeZone: string, daysAgo = 0): Date {
-  const [year, month, day] = new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  })
-    .format(now)
-    .split("-")
-    .map(Number);
-  const wallMidnight = Date.UTC(year, month - 1, day - daysAgo);
-  let instant = wallMidnight - zoneOffsetMs(new Date(wallMidnight), timeZone);
-  instant = wallMidnight - zoneOffsetMs(new Date(instant), timeZone);
-  return new Date(instant);
-}

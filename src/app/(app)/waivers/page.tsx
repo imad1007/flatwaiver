@@ -5,6 +5,8 @@ import { EmptyState } from "@/components/empty-state";
 import { DataLoadError } from "@/components/data-load-error";
 import { Button } from "@/components/ui/button";
 import type { WaiverTemplate } from "@/lib/types";
+import { getViewerOrgTimezone } from "@/lib/org-timezone";
+import { formatDate } from "@/lib/time";
 
 const STATUS_STYLES: Record<string, string> = {
   draft: "bg-muted text-foreground/90",
@@ -13,6 +15,7 @@ const STATUS_STYLES: Record<string, string> = {
 };
 
 export default async function WaiversPage() {
+  const timeZone = await getViewerOrgTimezone();
   const supabase = await createClient();
   const { data: templates, error } = await supabase
     .from("waiver_templates")
@@ -69,7 +72,7 @@ export default async function WaiversPage() {
               </div>
               <div className="mt-3 flex items-center justify-between gap-3 text-sm">
                 <span className="text-muted-foreground">
-                  Updated {new Date(t.updated_at).toLocaleDateString()}
+                  Updated {formatDate(t.updated_at, timeZone)}
                 </span>
                 <Link
                   href={t.status === "published" ? `/waivers/${t.id}/share` : `/waivers/${t.id}`}
@@ -107,7 +110,7 @@ export default async function WaiversPage() {
                     </span>
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">
-                    {new Date(t.updated_at).toLocaleDateString()}
+                    {formatDate(t.updated_at, timeZone)}
                   </td>
                   <td className="px-4 py-3 text-right">
                     {t.status === "published" && (

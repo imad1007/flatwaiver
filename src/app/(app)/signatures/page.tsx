@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { ChevronLeft, ChevronRight, FileSignature } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getOrgCaller } from "@/lib/auth";
-import { getRequestTimeZone } from "@/lib/dashboard-kpis";
+import { getOrgTimezone } from "@/lib/org-timezone";
 import { channelLabel, formatSignedAt, formatSignedAtFull, signatureHasMinor } from "@/lib/signature-format";
 import {
   PAGE_SIZE,
@@ -24,14 +24,14 @@ import { DataLoadError } from "@/components/data-load-error";
 import { SignatureExportButtons } from "@/components/signature-export-buttons";
 import { SignatureFilterBar } from "@/components/signatures/signature-filter-bar";
 import { SignaturesTable, type SignatureRowView } from "@/components/signatures/signatures-table";
-import { TimezoneSync } from "@/components/timezone-sync";
 import { cn } from "@/lib/utils";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
 export default async function SignaturesPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const [params, supabase, timeZone, caller] = await Promise.all([searchParams, createClient(), getRequestTimeZone(), getOrgCaller()]);
+  const [params, supabase, caller] = await Promise.all([searchParams, createClient(), getOrgCaller()]);
   if (!caller) redirect("/login?next=/signatures");
+  const timeZone = await getOrgTimezone(caller.orgId);
   const filters = parseSignatureFilters(params);
 
   const { data: waivers, error: waiversError } = await supabase
@@ -42,7 +42,6 @@ export default async function SignaturesPage({ searchParams }: { searchParams: P
 
   return (
     <div>
-      <TimezoneSync serverTimeZone={timeZone} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Signatures</h1>
         <Link href="/signatures/renewals" className="rounded-md border border-input px-4 py-2 text-sm font-semibold hover:border-ring">

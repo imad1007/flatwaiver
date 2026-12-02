@@ -5,12 +5,15 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { FileDownloadButton } from "@/components/file-download-button";
 import { DataLoadError } from "@/components/data-load-error";
 import type { SignedWaiver } from "@/lib/types";
+import { getViewerOrgTimezone } from "@/lib/org-timezone";
+import { formatDateTime } from "@/lib/time";
 
 export default async function SignatureDetailPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const timeZone = await getViewerOrgTimezone();
   const { id } = await params;
   const supabase = await createClient();
 
@@ -101,7 +104,7 @@ export default async function SignatureDetailPage({
           </h1>
           <p className="text-muted-foreground">
             {template?.name ?? "Waiver"} · signed{" "}
-            {new Date(sig.signed_at).toLocaleString()}
+            {formatDateTime(sig.signed_at, timeZone)}
           </p>
         </div>
         <FileDownloadButton

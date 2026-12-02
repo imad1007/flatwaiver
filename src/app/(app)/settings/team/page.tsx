@@ -6,6 +6,7 @@ import { AuditLog } from "@/components/audit-log";
 import { DataLoadError } from "@/components/data-load-error";
 import { canManageTeam, normalizeRole } from "@/lib/permissions";
 import type { AuditLogEntry } from "@/lib/types";
+import { getOrgTimezone } from "@/lib/org-timezone";
 
 export default async function TeamPage() {
   const caller = await getOrgCaller();
@@ -71,7 +72,7 @@ export default async function TeamPage() {
       />
 
       {canManageTeam(caller.role) && (
-        <AuditLog entries={(log ?? []) as AuditLogEntry[]} />
+        <AuditLog entries={(log ?? []) as AuditLogEntry[]} timeZone={await getOrgTimezone(caller.orgId)} />
       )}
     </div>
   );

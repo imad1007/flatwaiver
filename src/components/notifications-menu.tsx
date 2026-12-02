@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Bell, Check, CheckCheck } from "lucide-react";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
+import { useOrgTimeZone } from "@/components/org-timezone-provider";
+import { formatDateTime } from "@/lib/time";
 
 export interface NotificationItem {
   id: string;
@@ -14,6 +16,7 @@ export interface NotificationItem {
 }
 
 export function NotificationsMenu({ items }: { items: NotificationItem[] }) {
+  const timeZone = useOrgTimeZone();
   const [messages, setMessages] = useState<NotificationItem[]>([]);
   const [readIds, setReadIds] = useState<string[]>([]);
   const [ready, setReady] = useState(false);
@@ -95,7 +98,7 @@ export function NotificationsMenu({ items }: { items: NotificationItem[] }) {
                   {item.href ? <Link href={item.href} className="break-words text-sm font-semibold hover:underline">{item.title}</Link> : <h3 className="break-words text-sm font-semibold">{item.title}</h3>}
                   {item.description && <p className="mt-2 whitespace-pre-wrap break-words text-xs leading-5 text-muted-foreground">{item.description}</p>}
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
-                    {date && !Number.isNaN(date.getTime()) ? <time dateTime={item.createdAt} title={date.toLocaleString()}>{date.toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" })}</time> : <span>Current workspace alert</span>}
+                    {date && !Number.isNaN(date.getTime()) ? <time dateTime={item.createdAt} title={formatDateTime(date, timeZone)}>{formatDateTime(date, timeZone)}</time> : <span>Current workspace alert</span>}
                     {read ? <span className="flex items-center gap-1"><Check aria-hidden="true" className="size-3" />Read</span> : <button type="button" disabled={!available || saving} onClick={() => void markRead([keyFor(item)])} className="rounded px-1 py-0.5 font-medium text-primary hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40">Mark as read</button>}
                   </div>
                 </div>

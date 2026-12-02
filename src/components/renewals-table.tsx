@@ -4,6 +4,8 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { sendResignReminder } from "@/app/(app)/waivers/actions";
+import { useOrgTimeZone } from "@/components/org-timezone-provider";
+import { formatDate } from "@/lib/time";
 
 interface RenewalRow {
   signedWaiverId: string;
@@ -46,6 +48,7 @@ export function RenewalsTable({
 }
 
 function Row({ row, canManage }: { row: RenewalRow; canManage: boolean }) {
+  const timeZone = useOrgTimeZone();
   const [remindedAt, setRemindedAt] = useState(row.remindedAt);
   const [pending, start] = useTransition();
 
@@ -84,13 +87,13 @@ function Row({ row, canManage }: { row: RenewalRow; canManage: boolean }) {
         </span>
       </td>
       <td className="px-4 py-3 text-muted-foreground">
-        {new Date(row.expiresAtIso).toLocaleDateString()}
+        {formatDate(row.expiresAtIso, timeZone)}
       </td>
       {canManage && (
         <td className="px-4 py-3">
           {remindedAt ? (
             <span className="text-xs text-muted-foreground">
-              Sent {new Date(remindedAt).toLocaleDateString()}
+              Sent {formatDate(remindedAt, timeZone)}
             </span>
           ) : (
             <Button
