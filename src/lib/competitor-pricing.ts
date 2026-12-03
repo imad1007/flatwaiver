@@ -7,6 +7,8 @@ export const PRICING_CHECKED_AT = "September 10, 2026";
 
 export const SMARTWAIVER_PRICING_FOOTNOTE =
   "Smartwaiver prices reflect their pricing effective October 8, 2026.";
+/** When Smartwaiver's monthly-billing prices below were last re-checked on smartwaiver.com/pricing. */
+export const SMARTWAIVER_PRICING_CHECKED = "December 2026";
 export const SMARTWAIVER_ANNOUNCEMENT_URL = "https://support.smartwaiver.com/hc/en-us/articles/48619421464845-Smartwaiver-Subscription-Pricing-Update-Overview-FAQs";
 
 /** Volume used for the comparison table's "N waivers/month costs" column. */

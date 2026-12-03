@@ -4,7 +4,7 @@ import { ArrowRight, Check } from "lucide-react";
 import { MarketingHeader, MarketingFooter } from "@/components/marketing-chrome";
 import { Button } from "@/components/ui/button";
 import { APP } from "@/lib/config";
-import { SMARTWAIVER_PRICING } from "@/lib/competitor-pricing";
+import { SMARTWAIVER_PRICING, SMARTWAIVER_PRICING_CHECKED } from "@/lib/competitor-pricing";
 
 const title = `Waiver Software Pricing: $${APP.priceMonthlyUsd}/mo, Unlimited Waivers | ${APP.name}`;
 const description = `Simple waiver software pricing: one plan, $${APP.priceMonthlyUsd}/month, unlimited signed waivers. No per-waiver fees, no tiers, no add-ons. Compare costs vs. Smartwaiver.`;
@@ -44,24 +44,21 @@ const FEATURES = [
 // ── Smartwaiver comparison, derived from the single source of competitor prices ──
 
 const plans = SMARTWAIVER_PRICING.plans;
-function smartwaiverPlanFor(volume: number) {
-  return plans.find((plan) => volume <= plan.monthlyWaivers) ?? null;
+function planNamed(name: (typeof plans)[number]["name"]) {
+  return plans.find((plan) => plan.name === name)!;
 }
 const largest = plans[plans.length - 1];
-const ROWS = [100, 300, 2_500].map((volume) => {
-  const plan = smartwaiverPlanFor(volume)!;
-  return { label: `Up to ${volume.toLocaleString("en-US")}`, smartwaiver: `$${plan.monthlyUsd}/mo (${plan.name})`, plan };
-});
-const effectiveFrom = new Date(`${SMARTWAIVER_PRICING.effectiveFrom}T00:00:00Z`).toLocaleDateString("en-US", {
-  month: "long", day: "numeric", year: "numeric", timeZone: "UTC",
+const ROWS = (["Basic", "Starter", "Business", "Premium"] as const).map((name) => {
+  const plan = planNamed(name);
+  return { label: `Up to ${plan.monthlyWaivers.toLocaleString("en-US")}`, smartwaiver: `$${plan.monthlyUsd}/mo (${plan.name})` };
 });
 
-const savingsRows = ROWS.map(({ plan }) => ({
-  plan,
-  perMonth: plan.monthlyUsd - price,
-  perYear: (plan.monthlyUsd - price) * 12,
-}));
-const premiumSavings = savingsRows[savingsRows.length - 1];
+/** Yearly difference vs. FlatWaiver, computed from the published monthly price. */
+const SAVINGS = (["Business", "Premium"] as const).map((name) => {
+  const plan = planNamed(name);
+  return { plan, perYear: (plan.monthlyUsd - price) * 12 };
+});
+const [leadSavings, ...otherSavings] = SAVINGS;
 
 // ── FAQ: visible text and FAQPage JSON-LD come from the same strings ──
 
@@ -168,18 +165,18 @@ export default function PricingPage() {
             <thead className="bg-muted/60"><tr><th scope="col" className="px-4 py-3 font-semibold">Monthly waivers</th><th scope="col" className="px-4 py-3 font-semibold">Smartwaiver</th><th scope="col" className="px-4 py-3 font-semibold">{APP.name}</th></tr></thead>
             <tbody>
               {ROWS.map((row) => <tr key={row.label} className="border-t border-border"><th scope="row" className="px-4 py-3 font-medium">{row.label}</th><td className="px-4 py-3">{row.smartwaiver}</td><td className="px-4 py-3 font-semibold text-primary">${price}/mo</td></tr>)}
-              <tr className="border-t border-border"><th scope="row" className="px-4 py-3 font-medium">{largest.monthlyWaivers.toLocaleString("en-US")}+</th><td className="px-4 py-3">Higher plan; see smartwaiver.com</td><td className="px-4 py-3 font-semibold text-primary">${price}/mo</td></tr>
+              <tr className="border-t border-border"><th scope="row" className="px-4 py-3 font-medium">{largest.monthlyWaivers.toLocaleString("en-US")}+</th><td className="px-4 py-3">Enterprise (custom pricing)</td><td className="px-4 py-3 font-semibold text-primary">${price}/mo</td></tr>
             </tbody>
           </table>
         </div>
-        <p className="mt-3 text-sm text-muted-foreground">Smartwaiver prices from <a href="https://www.smartwaiver.com/pricing" rel="nofollow noopener" target="_blank" className="underline underline-offset-4">smartwaiver.com/pricing</a>, per their pricing effective {effectiveFrom}. Prices can change, so check their site for current rates.</p>
+        <p className="mt-3 text-sm text-muted-foreground">Smartwaiver prices from <a href="https://www.smartwaiver.com/pricing" rel="nofollow noopener" target="_blank" className="underline underline-offset-4">smartwaiver.com/pricing</a>, monthly billing, checked {SMARTWAIVER_PRICING_CHECKED}.</p>
         <p className="mt-4 text-sm">For the full tier-by-tier breakdown, read <Link href="/blog/smartwaiver-pricing" className="underline underline-offset-4">Smartwaiver pricing explained</Link>.</p>
       </section>
 
       <section className={section}>
         <h2 className={heading}>What you save per year</h2>
-        <p className={copy}>At Smartwaiver {premiumSavings.plan.name} volume (up to {premiumSavings.plan.monthlyWaivers.toLocaleString("en-US")} waivers a month): (${premiumSavings.plan.monthlyUsd} − ${price}) × 12 = <strong className="text-foreground">${premiumSavings.perYear.toLocaleString("en-US")}/year</strong>.</p>
-        <ul className="mt-4 space-y-1 text-sm text-muted-foreground">{savingsRows.map(({ plan, perYear }) => <li key={plan.name}>{plan.name} volume (up to {plan.monthlyWaivers.toLocaleString("en-US")}/month): (${plan.monthlyUsd} − ${price}) × 12 = ${perYear.toLocaleString("en-US")}/year</li>)}</ul>
+        <p className={copy}>At Smartwaiver {leadSavings.plan.name} volume (up to {leadSavings.plan.monthlyWaivers.toLocaleString("en-US")} waivers a month): (${leadSavings.plan.monthlyUsd} − ${price}) × 12 = <strong className="text-foreground">${leadSavings.perYear.toLocaleString("en-US")}/year</strong>.</p>
+        {otherSavings.map(({ plan, perYear }) => <p key={plan.name} className="mt-2 text-base leading-7 text-muted-foreground">At {plan.name} volume (up to {plan.monthlyWaivers.toLocaleString("en-US")} waivers a month): (${plan.monthlyUsd} − ${price}) × 12 = <strong className="text-foreground">${perYear.toLocaleString("en-US")}/year</strong>.</p>)}
       </section>
 
       <section className={section}>

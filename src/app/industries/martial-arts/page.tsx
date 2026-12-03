@@ -117,7 +117,7 @@ export default function MartialArtsPage() {
       <section className="my-8 rounded-3xl border border-primary/20 bg-primary/5 px-6 py-10 sm:p-12">
         <h2 className={headingClass}>${APP.priceMonthlyUsd}/month. Unlimited martial arts waivers.</h2>
         <ul className="my-6 space-y-3">{["Unlimited signed waivers", "Unlimited waiver templates", "Unlimited storage"].map(item => <li key={item} className="flex items-center gap-2"><Check className="size-5 shrink-0 text-primary" aria-hidden="true" />{item}</li>)}</ul>
-        <TrialButton /><p className="mt-3 text-sm text-muted-foreground">{APP.trialDays}-day free trial. No credit card required. <Link href="/#pricing" className="underline">View pricing details</Link>.</p>
+        <TrialButton /><p className="mt-3 text-sm text-muted-foreground">{APP.trialDays}-day free trial. No credit card required. <Link href="/pricing" className="underline">View pricing details</Link>.</p>
       </section>
       <section className={sectionClass}>
         <h2 className={headingClass}>Frequently asked questions</h2>

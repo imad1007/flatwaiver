@@ -40,7 +40,7 @@ export const SUPPORT_FAQS: {
   {
     q: "How much does it cost?",
     a: `${APP.name} is a flat $${APP.priceMonthlyUsd}/month for unlimited signed waivers, unlimited templates, and unlimited storage — no per-waiver fees and no volume tiers. It starts with a ${APP.trialDays}-day free trial, and no credit card is required to try it.`,
-    link: { href: "/#pricing", label: "See pricing" },
+    link: { href: "/pricing", label: "See pricing" },
   },
   {
     q: "How is my data kept secure?",

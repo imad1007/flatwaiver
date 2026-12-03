@@ -186,7 +186,7 @@ const STRUCTURED_DATA = {
         "@type": "Offer",
         price: String(APP.priceMonthlyUsd),
         priceCurrency: "USD",
-        url: `${SITE_URL}/#pricing`,
+        url: `${SITE_URL}/pricing`,
         description: `Flat $${APP.priceMonthlyUsd}/month for unlimited signed waivers, unlimited waiver templates and unlimited storage`,
       },
       publisher: { "@id": `${SITE_URL}/#organization` },
