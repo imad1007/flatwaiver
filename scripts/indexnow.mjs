@@ -9,7 +9,7 @@
 const HOST = "www.flatwaiver.com";
 const SITEMAP_URL = `https://${HOST}/sitemap.xml`;
 const ENDPOINT = "https://api.indexnow.org/indexnow";
-const KEY = process.env.INDEXNOW_KEY || "aeef7cdb3cde62d8912d184f27f70e62";
+const KEY = process.env.INDEXNOW_KEY || "85c461cc418b4967a68bd70a74c0feab";
 const KEY_LOCATION = `https://${HOST}/${KEY}.txt`;
 
 async function sitemapUrls() {
