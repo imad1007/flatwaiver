@@ -48,14 +48,24 @@ export const revalidate = 600;
 
 // Do not resolve homepage metadata against Next's internal /index pathname.
 // Keep other routes' inherited and explicit canonicals unchanged.
+const HOME_TITLE = `Online Waiver Software: Unlimited Waivers, $${APP.priceMonthlyUsd}/mo | ${APP.name}`;
+const HOME_DESCRIPTION = `Online waiver software for gyms, climbing facilities, trampoline parks and activity businesses. Unlimited digital waivers for $${APP.priceMonthlyUsd}/month, flat.`;
+
 export const metadata: Metadata = {
+  title: HOME_TITLE,
+  description: HOME_DESCRIPTION,
   alternates: { canonical: `${APP.siteUrl}/` },
   openGraph: {
     type: "website",
     siteName: APP.name,
-    title: `Digital Waiver Software — Unlimited Waivers for $${APP.priceMonthlyUsd}/mo | ${APP.name}`,
-    description: `Digital waiver software for gyms, climbing facilities, trampoline parks, tours and activity businesses. Unlimited signed waivers for $${APP.priceMonthlyUsd}/month.`,
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
     url: `${APP.siteUrl}/`,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
   },
 };
 
@@ -176,7 +186,7 @@ const STRUCTURED_DATA = {
         "@type": "Offer",
         price: String(APP.priceMonthlyUsd),
         priceCurrency: "USD",
-        url: `${SITE_URL}/#pricing`,
+        url: `${SITE_URL}/pricing`,
         description: `Flat $${APP.priceMonthlyUsd}/month for unlimited signed waivers, unlimited waiver templates and unlimited storage`,
       },
       publisher: { "@id": `${SITE_URL}/#organization` },
@@ -311,7 +321,7 @@ function Hero() {
           </Link>
 
           <h1 className="mt-5 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl">
-            Digital waiver software.{" "}
+            Online waiver software.{" "}
             <br />
             Unlimited waivers.
             <br />

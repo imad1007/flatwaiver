@@ -19,6 +19,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // so the sitemap reports real freshness (bump the date when you edit one).
   const pages: { path: string; priority: number; lastModified?: string }[] = [
     { path: "/", priority: 1 },
+    { path: "/pricing", priority: 0.9, lastModified: "2026-12-03" },
     { path: "/industries", priority: 0.8, lastModified: "2026-10-07" },
     ...industries.map(({ slug }) => ({ path: `/industries/${slug}`, priority: 0.8, lastModified: "2026-10-07" })),
     { path: "/industries/martial-arts", priority: 0.8, lastModified: "2026-09-10" },

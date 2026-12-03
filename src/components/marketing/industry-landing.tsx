@@ -91,7 +91,7 @@ export function IndustryLanding({ industry }: { industry: Industry }) {
         </div>
       </section>
       <section id="pricing" className="my-6 scroll-mt-24 rounded-3xl border border-primary/20 bg-primary/5 p-6 sm:p-10">
-        <div className="grid items-center gap-8 md:grid-cols-[1.2fr_1fr]"><div><h2 className={heading}>One monthly price through busy and quiet periods</h2><p className={copy}>${APP.priceMonthlyUsd}/month includes unlimited signed waivers, waiver templates and storage. Prepare separate reviewed documents where your activities need them, without selecting a signature-volume allowance.</p><Link href="/#pricing" className="mt-5 inline-block underline underline-offset-4">View pricing details</Link></div><div><TrialButton /><p className="mt-3 text-sm text-muted-foreground">{APP.trialDays}-day free trial. No credit card required.</p></div></div>
+        <div className="grid items-center gap-8 md:grid-cols-[1.2fr_1fr]"><div><h2 className={heading}>One monthly price through busy and quiet periods</h2><p className={copy}>${APP.priceMonthlyUsd}/month includes unlimited signed waivers, waiver templates and storage. Prepare separate reviewed documents where your activities need them, without selecting a signature-volume allowance.</p><Link href="/pricing" className="mt-5 inline-block underline underline-offset-4">View pricing details</Link></div><div><TrialButton /><p className="mt-3 text-sm text-muted-foreground">{APP.trialDays}-day free trial. No credit card required.</p></div></div>
       </section>
       <section id="questions" className={`${section} scroll-mt-24`}>
         <h2 className={heading}>{industry.label} waiver questions</h2>
