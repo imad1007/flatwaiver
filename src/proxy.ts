@@ -89,11 +89,12 @@ export const config = {
   matcher: [
     /*
      * Skip static assets, public signing pages (/w, /kiosk), and crawl/SEO
-     * files. robots.txt, sitemap.xml, and *.xml/*.txt must be served as plain
+     * files. robots.txt, sitemap.xml, and *.xml/*.txt/*.html (search-engine
+     * verification files) must be served as plain
      * static files with NO auth-middleware dependency — routing them through
      * this Edge function (which inits a Supabase client + getUser) risks slow
      * or failed responses that make Googlebot report "robots.txt unreachable".
      */
-    "/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|w/|kiosk/|api/sign/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|w/|kiosk/|api/sign/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|html)$).*)",
   ],
 };
