@@ -170,7 +170,7 @@ export default function PricingPage() {
           </table>
         </div>
         <p className="mt-3 text-sm text-muted-foreground">Smartwaiver prices from <a href="https://www.smartwaiver.com/pricing" rel="nofollow noopener" target="_blank" className="underline underline-offset-4">smartwaiver.com/pricing</a>, monthly billing, checked {SMARTWAIVER_PRICING_CHECKED}.</p>
-        <p className="mt-4 text-sm">For the full tier-by-tier breakdown, read <Link href="/blog/smartwaiver-pricing" className="underline underline-offset-4">Smartwaiver pricing explained</Link>.</p>
+        <p className="mt-4 text-sm">For the full tier-by-tier breakdown, read <Link href="/blog/smartwaiver-pricing" className="underline underline-offset-4">Smartwaiver pricing explained</Link>, or <Link href="/blog/waiver-software-cost" className="underline underline-offset-4">see how waiver software pricing compares across vendors</Link>.</p>
       </section>
 
       <section className={section}>

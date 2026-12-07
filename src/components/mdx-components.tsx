@@ -1,6 +1,7 @@
 import type { MDXComponents } from "mdx/types";
 import Link from "next/link";
 import Image from "next/image";
+import { pricingDataComponents } from "@/components/blog/pricing-data";
 
 /**
  * Element styling for blog MDX so posts read exactly like the rest of the
@@ -119,4 +120,5 @@ export const mdxComponents: MDXComponents = {
     />
   ),
   Callout,
+  ...pricingDataComponents,
 };
