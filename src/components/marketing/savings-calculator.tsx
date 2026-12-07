@@ -3,7 +3,6 @@
 import { useState } from "react";
 import {
   COMPARABLE_COMPETITORS,
-  PRICING_CHECKED_AT,
   publishedPlanCost,
   SMARTWAIVER_PRICING_FOOTNOTE,
 } from "@/lib/competitor-pricing";
@@ -120,7 +119,7 @@ export function SavingsCalculator() {
       </div>
 
       <p className="mt-3 text-center text-[11px] text-muted-foreground/70">
-        {SMARTWAIVER_PRICING_FOOTNOTE} Checked on {PRICING_CHECKED_AT}. Uses the
+        {SMARTWAIVER_PRICING_FOOTNOTE} Uses the
         lowest published monthly plan that covers this volume; no interpolation.
         Excludes annual discounts, taxes, add-ons, overages, and feature
         differences. {APP.name} is ${OUR_PRICE}/month at any volume.

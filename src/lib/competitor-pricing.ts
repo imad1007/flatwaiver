@@ -1,36 +1,28 @@
-/**
- * Single "Checked on" date for every competitor price on the marketing site
- * (homepage chart, comparison table and their footnotes). Update it only after
- * re-verifying the prices below against each source.
- */
-export const PRICING_CHECKED_AT = "September 10, 2026";
-
-export const SMARTWAIVER_PRICING_FOOTNOTE =
-  "Smartwaiver prices reflect their pricing effective October 8, 2026.";
 /** When Smartwaiver's monthly-billing prices below were last re-checked on smartwaiver.com/pricing. */
 export const SMARTWAIVER_PRICING_CHECKED = "December 2026";
+/** When the WaiverFile and WaiverForever figures were last verified. */
+export const OTHER_VENDORS_PRICING_CHECKED = "September 2026";
+
+/** Source note shown under the homepage chart and savings calculator. */
+export const SMARTWAIVER_PRICING_FOOTNOTE =
+  `Smartwaiver prices checked ${SMARTWAIVER_PRICING_CHECKED}. WaiverFile and WaiverForever prices as of ${OTHER_VENDORS_PRICING_CHECKED}.`;
 export const SMARTWAIVER_ANNOUNCEMENT_URL = "https://support.smartwaiver.com/hc/en-us/articles/48619421464845-Smartwaiver-Subscription-Pricing-Update-Overview-FAQs";
 
 /** Volume used for the comparison table's "N waivers/month costs" column. */
 export const TABLE_VOLUME = 1_000;
 
 /**
- * Smartwaiver pricing effective October 8, 2026 (announced September 8, 2026).
- * Only tiers with verified allowances participate in volume comparisons.
+ * Smartwaiver's self-serve monthly plans as listed on smartwaiver.com/pricing
+ * (checked December 3, 2026). Above Premium, Smartwaiver quotes Enterprise
+ * pricing, which is custom and so not listed here.
  */
 export const SMARTWAIVER_PRICING = {
-  announcedOn: "2026-09-08",
-  effectiveFrom: "2026-10-08",
   plans: [
     { name: "Basic", monthlyWaivers: 100, monthlyUsd: 22 },
-    { name: "Growth", monthlyWaivers: 200, monthlyUsd: 41 },
     { name: "Starter", monthlyWaivers: 300, monthlyUsd: 60 },
-    { name: "Professional", monthlyWaivers: 600, monthlyUsd: 110 },
     { name: "Business", monthlyWaivers: 1_000, monthlyUsd: 160, annualUsd: 1_580 },
     { name: "Premium", monthlyWaivers: 2_500, monthlyUsd: 205 },
   ],
-  // Premier's allowance is unverified, so it is excluded from `plans`.
-  premierMonthlyUsd: 280,
 } as const;
 
 export interface PublishedPlan {
@@ -115,8 +107,6 @@ function monthlyCostLabel(plans: readonly PublishedPlan[], volume: number): stri
 // Smartwaiver was re-checked in December 2026; the other vendors keep the
 // figures and source dates they were last verified with.
 
-/** Smartwaiver's storage-only plan for paused accounts. Not re-checked since September 2026. */
-export const SMARTWAIVER_STORAGE_PLAN = { monthlyUsd: 7, checkedOn: "September 2026" } as const;
 
 export interface VendorPlan extends PublishedPlan {
   name?: string;
