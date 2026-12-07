@@ -3,7 +3,6 @@ import {
   COST_VENDORS,
   SMARTWAIVER_PRICING,
   SMARTWAIVER_PRICING_CHECKED,
-  SMARTWAIVER_STORAGE_PLAN,
   WAIVERFOREVER_PRICING,
   cheapestMonthlyCost,
   type CostVendor,
@@ -57,8 +56,6 @@ export const SwPrice = ({ plan }: { plan: SmartwaiverPlanName }) => <>{usd(swPla
 export const SwWaivers = ({ plan }: { plan: SmartwaiverPlanName }) => <>{count(swPlan(plan).monthlyWaivers)}</>;
 export const SwPerWaiver = ({ plan, volume }: { plan: SmartwaiverPlanName; volume: Num }) => <>{perWaiver(swPlan(plan).monthlyUsd, Number(volume))}</>;
 export const SwChecked = () => <>{SMARTWAIVER_PRICING_CHECKED}</>;
-export const SwStoragePrice = () => <>{usd(SMARTWAIVER_STORAGE_PLAN.monthlyUsd)}</>;
-export const SwStorageChecked = () => <>{SMARTWAIVER_STORAGE_PLAN.checkedOn}</>;
 export function SwAnnual({ plan }: { plan: SmartwaiverPlanName }) {
   const p = swPlan(plan);
   return <>{"annualUsd" in p ? usd(p.annualUsd) : "—"}</>;
@@ -286,7 +283,7 @@ export function WaiverCostFaq() {
 }
 
 export const pricingDataComponents = {
-  SwPrice, SwWaivers, SwPerWaiver, SwChecked, SwStoragePrice, SwStorageChecked, SwAnnual,
+  SwPrice, SwWaivers, SwPerWaiver, SwChecked, SwAnnual,
   FlatPrice, VendorChecked, Overage, OverageCost, TierPrice, CostAt, TieredCostRange, TopTierPrice, AnnualGapMath,
   SmartwaiverPlansTable, SmartwaiverUpgradeTable, TierPricingTable, MeteredPricingTable, CostAtVolumeTable, WorkedExampleTable,
   WaiverCostFaq,

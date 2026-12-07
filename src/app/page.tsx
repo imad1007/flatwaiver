@@ -36,7 +36,6 @@ import { formatPostDate } from "@/lib/blog";
 import { getAllBlogListItems, type BlogListItem } from "@/lib/blog-merge";
 import { APP } from "@/lib/config";
 import {
-  PRICING_CHECKED_AT,
   SMARTWAIVER_PRICING_FOOTNOTE,
   PUBLISHED_COMPETITOR_PRICING,
   TABLE_VOLUME,
@@ -512,7 +511,7 @@ function Comparison() {
               </table>
               <div className="space-y-2 px-5 pb-4 pt-2 text-xs text-muted-foreground/70">
                 <p>
-                  {SMARTWAIVER_PRICING_FOOTNOTE} Checked on {PRICING_CHECKED_AT}.
+                  {SMARTWAIVER_PRICING_FOOTNOTE}
                   Plans and features differ; taxes, discounts, add-ons, and
                   overages are excluded.
                 </p>
