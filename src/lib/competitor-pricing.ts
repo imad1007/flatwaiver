@@ -26,7 +26,7 @@ export const SMARTWAIVER_PRICING = {
     { name: "Growth", monthlyWaivers: 200, monthlyUsd: 41 },
     { name: "Starter", monthlyWaivers: 300, monthlyUsd: 60 },
     { name: "Professional", monthlyWaivers: 600, monthlyUsd: 110 },
-    { name: "Business", monthlyWaivers: 1_000, monthlyUsd: 160 },
+    { name: "Business", monthlyWaivers: 1_000, monthlyUsd: 160, annualUsd: 1_580 },
     { name: "Premium", monthlyWaivers: 2_500, monthlyUsd: 205 },
   ],
   // Premier's allowance is unverified, so it is excluded from `plans`.
@@ -50,8 +50,8 @@ const WAIVERFILE_PLANS = [
   { monthlyWaivers: 150, monthlyUsd: 19 },
   { monthlyWaivers: 400, monthlyUsd: 49 },
   { monthlyWaivers: 700, monthlyUsd: 89 },
-  { monthlyWaivers: 1_300, monthlyUsd: 149 },
-  { monthlyWaivers: 4_000, monthlyUsd: 249 },
+  { name: "Premium", monthlyWaivers: 1_300, monthlyUsd: 149 },
+  { name: "Elite", monthlyWaivers: 4_000, monthlyUsd: 249 },
 ] as const;
 
 /**
@@ -108,4 +108,93 @@ function priceRange(plans: readonly PublishedPlan[]): string {
 function monthlyCostLabel(plans: readonly PublishedPlan[], volume: number): string {
   const cost = publishedPlanCost(plans, volume);
   return cost === null ? "Not verified" : `$${cost}/mo`;
+}
+
+// ─── Blog cost comparisons ──────────────────────────────────────────────────
+// Used by the pricing blog posts (cost at volume, worked examples, FAQ). Only
+// Smartwaiver was re-checked in December 2026; the other vendors keep the
+// figures and source dates they were last verified with.
+
+/** Smartwaiver's storage-only plan for paused accounts. Not re-checked since September 2026. */
+export const SMARTWAIVER_STORAGE_PLAN = { monthlyUsd: 7, checkedOn: "September 2026" } as const;
+
+export interface VendorPlan extends PublishedPlan {
+  name?: string;
+}
+
+export interface CostVendor {
+  id: "smartwaiver" | "waiverfile" | "waiversign";
+  name: string;
+  sourceUrl?: string;
+  checkedOn: string;
+  plans: readonly VendorPlan[];
+  /** Charge per waiver above a plan's allowance; absent = must move up a tier. */
+  overagePerWaiverUsd?: number;
+}
+
+export const COST_VENDORS: readonly CostVendor[] = [
+  {
+    id: "smartwaiver",
+    name: "Smartwaiver",
+    sourceUrl: "https://www.smartwaiver.com/pricing",
+    checkedOn: SMARTWAIVER_PRICING_CHECKED,
+    plans: SMARTWAIVER_PRICING.plans,
+  },
+  {
+    id: "waiverfile",
+    name: "WaiverFile",
+    sourceUrl: "https://www.waiverfile.com/Pricing.aspx",
+    checkedOn: "September 2026",
+    plans: WAIVERFILE_PLANS,
+    overagePerWaiverUsd: 0.5,
+  },
+  {
+    id: "waiversign",
+    name: "WaiverSign",
+    checkedOn: "July 2026",
+    plans: [
+      { monthlyWaivers: 100, monthlyUsd: 19 },
+      { monthlyWaivers: 250, monthlyUsd: 49 },
+      { monthlyWaivers: 1_000, monthlyUsd: 149 },
+      { name: "Business Plus", monthlyWaivers: 2_500, monthlyUsd: 189 },
+    ],
+    overagePerWaiverUsd: 0.15,
+  },
+];
+
+/** WaiverForever prices a base fee plus usage; its usage rate isn't recorded, so no totals are computed. */
+export const WAIVERFOREVER_PRICING = {
+  name: "WaiverForever",
+  sourceUrl: "https://www.waiverforever.com/pricing",
+  checkedOn: "September 2026",
+  freePlan: "Starter",
+  includedSubmissions: 50,
+  basePlans: [
+    { name: "Essential", monthlyUsd: 19 },
+    { name: "Standard", monthlyUsd: 39 },
+    { name: "Scale", monthlyUsd: 129 },
+  ],
+} as const;
+
+export interface VolumeCost {
+  monthlyUsd: number;
+  plan: VendorPlan;
+  /** Waivers billed as overage on top of the plan's allowance. */
+  overageWaivers: number;
+}
+
+/**
+ * Cheapest way to cover `volume` waivers a month: a plan whose allowance covers
+ * it, or (where the vendor charges overage) a smaller plan plus per-waiver fees.
+ * Null when no published plan covers the volume (e.g. custom/Enterprise pricing).
+ */
+export function cheapestMonthlyCost(vendor: CostVendor, volume: number): VolumeCost | null {
+  let best: VolumeCost | null = null;
+  for (const plan of vendor.plans) {
+    const extra = Math.max(0, volume - plan.monthlyWaivers);
+    if (extra > 0 && vendor.overagePerWaiverUsd === undefined) continue;
+    const cost = Math.round((plan.monthlyUsd + extra * (vendor.overagePerWaiverUsd ?? 0)) * 100) / 100;
+    if (!best || cost < best.monthlyUsd) best = { monthlyUsd: cost, plan, overageWaivers: extra };
+  }
+  return best;
 }

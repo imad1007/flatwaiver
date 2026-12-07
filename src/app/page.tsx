@@ -531,6 +531,7 @@ function Comparison() {
                 </p>
                 <p className="flex flex-wrap gap-x-3 gap-y-1">
                   <Link href="/blog/smartwaiver-pricing" className="underline underline-offset-2">Smartwaiver pricing explained</Link>
+                  <Link href="/blog/waiver-software-cost" className="underline underline-offset-2">Waiver software cost comparison</Link>
                   <Link href="/blog/smartwaiver-alternatives" className="underline underline-offset-2">Compare Smartwaiver alternatives</Link>
                   <Link href="/blog/flatwaiver-vs-smartwaiver" className="underline underline-offset-2">FlatWaiver vs Smartwaiver</Link>
                 </p>
