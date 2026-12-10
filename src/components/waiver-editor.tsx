@@ -135,10 +135,16 @@ export function WaiverEditor({
   template,
   versions,
   settings,
+  canArchive = true,
+  initialPreviewOpen = false,
 }: {
   template: WaiverTemplate;
   versions: VersionSummary[];
   settings: React.ReactNode;
+  /** Owners/admins only; the 0034 trigger enforces it in the database too. */
+  canArchive?: boolean;
+  /** Opened from the waivers list "Preview" action (?preview=1). */
+  initialPreviewOpen?: boolean;
 }) {
   const timeZone = useOrgTimeZone();
   const router = useRouter();
@@ -164,7 +170,7 @@ export function WaiverEditor({
   const [warnings, setWarnings] = useState(initial.warnings ?? []);
   const [device, setDevice] = useState<"mobile" | "desktop">("mobile");
   const [publishOpen, setPublishOpen] = useState(false);
-  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(initialPreviewOpen);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [publishedVersion, setPublishedVersion] = useState<number | null>(null);
@@ -798,13 +804,13 @@ export function WaiverEditor({
               {versions.length === 0 ? <p className="text-sm text-muted-foreground">Not published yet. Publishing creates version 1.</p> : <ul className="divide-y divide-border text-sm">{versions.map((version) => <li key={version.id} className="flex items-center gap-3 py-2.5"><strong>v{version.version_number}</strong>{template.current_version_id === version.id && <Badge className="bg-success/15 text-success">live</Badge>}<span className="ml-auto text-xs text-muted-foreground">{formatDate(version.created_at, timeZone)}</span></li>)}</ul>}
               <p className="mt-2 text-xs text-muted-foreground">Published versions and signed records remain immutable.</p>
             </SettingsSection>
-            <SettingsSection title={template.status === "archived" ? "Restore waiver" : "Archive waiver"} danger>
+            {canArchive && <SettingsSection title={template.status === "archived" ? "Restore waiver" : "Archive waiver"} danger>
               <p className="text-sm text-muted-foreground">{template.status === "archived" ? "Restore the public signing link." : "Archiving turns off the public signing link. Existing signed waivers remain accessible."}</p>
               <Button className="mt-3" variant={template.status === "archived" ? "outline" : "destructive"} disabled={isPending} onClick={() => {
                 if (template.status !== "archived" && !confirm("Archive this waiver? The public signing link will stop working. Existing signed waivers are unaffected.")) return;
                 startTransition(async () => { try { if (template.status === "archived") { await unarchiveTemplate(template.id); toast.success("Waiver restored"); } else { await archiveTemplate(template.id); toast.success("Waiver archived"); } setSettingsOpen(false); router.refresh(); } catch (error) { toast.error(error instanceof Error ? error.message : "Couldn't update the waiver."); } });
               }}>{template.status === "archived" ? "Restore waiver" : "Archive waiver"}</Button>
-            </SettingsSection>
+            </SettingsSection>}
           </div>
         </SheetContent>
       </Sheet>

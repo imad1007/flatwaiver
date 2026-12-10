@@ -5,14 +5,20 @@ import { WaiverRenewalSetting } from "@/components/waiver-renewal-setting";
 import { WaiverDocumentDisplaySetting } from "@/components/waiver-document-display-setting";
 import { WaiverPhotoSetting } from "@/components/waiver-photo-setting";
 import { DataLoadError } from "@/components/data-load-error";
+import { getOrgCaller } from "@/lib/auth";
+import { roleAtLeast } from "@/lib/permissions";
 import type { TemplateVersion, WaiverTemplate } from "@/lib/types";
 
 export default async function WaiverEditorPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ preview?: string | string[] }>;
 }) {
   const { id } = await params;
+  const { preview } = await searchParams;
+  const caller = await getOrgCaller();
   const supabase = await createClient();
 
   const { data: template, error: templateError } = await supabase
@@ -52,6 +58,8 @@ export default async function WaiverEditorPage({
     <div className="space-y-6">
       <WaiverEditor
         template={typedTemplate}
+        canArchive={roleAtLeast(caller?.role ?? "viewer", "admin")}
+        initialPreviewOpen={preview === "1"}
         versions={(versions ?? []) as Pick<
           TemplateVersion,
           "id" | "template_id" | "version_number" | "minor_mode" | "content_sha256" | "created_at"
