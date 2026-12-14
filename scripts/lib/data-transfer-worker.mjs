@@ -1091,7 +1091,8 @@ export async function processNextTransfer(
       else await prepareImport(db, job, base);
     });
   } catch (error) {
-    console.error("Data transfer failed");
+    // Log the job id only: error messages can carry storage paths or URLs.
+    console.error("Data transfer failed", job.id);
     try {
       await patchJob(db, job, {
         status: "failed",
@@ -1102,6 +1103,7 @@ export async function processNextTransfer(
     } catch {
       console.error(
         "Could not mark transfer failed; its lease will expire",
+        job.id,
       );
     }
   } finally {

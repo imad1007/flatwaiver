@@ -1,7 +1,7 @@
 import nextEnv from "@next/env";
 import { z } from "zod";
 import { readFileSync, writeFileSync } from "node:fs";
-import { requireScratch } from "./lib/worker-scratch.mjs";
+import { requireScratch, clearScratch } from "./lib/worker-scratch.mjs";
 import { createClient } from "@supabase/supabase-js";
 import {
   processNextTransfer,
@@ -18,9 +18,11 @@ if (!smoke && args.length && !(args.length === 1 && args[0] === "--once"))
   throw new Error("Invalid worker arguments");
 if (isolated) {
   process.umask(0o077);
-  requireScratch({ empty: true });
-  if (!smoke && process.env.FLATWAIVER_ACTIVATED !== "yes")
+  // A smoke run never deletes files; only the activated worker clears orphans.
+  if (smoke) requireScratch({ empty: true });
+  else if (process.env.FLATWAIVER_ACTIVATED !== "yes")
     throw new Error("Worker activation disabled");
+  else clearScratch();
 } else nextEnv.loadEnvConfig(process.cwd());
 const key = isolated
   ? readFileSync("/run/secrets/service_role", "utf8").trim()
@@ -63,11 +65,11 @@ if (smoke) {
   signal: shutdown.signal,
   once: process.argv.includes("--once"),
   processJob: async (...args) => {
-    if (isolated) requireScratch({ empty: true });
+    if (isolated) clearScratch();
     return processNextTransfer(...args);
   },
   cleanup: async (client) => {
-    if (isolated) requireScratch({ empty: true });
+    if (isolated) clearScratch();
     return cleanupTransfers(client);
   },
 });

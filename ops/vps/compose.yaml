@@ -9,7 +9,9 @@ services:
     init: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
-    restart: "no"
+    # Restarts after crashes and reboots. Startup re-verifies the encrypted
+    # scratch mount and clears orphans; a missing mount keeps it failing closed.
+    restart: unless-stopped
     cpus: 1.25
     mem_limit: 2g
     memswap_limit: 2g

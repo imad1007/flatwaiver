@@ -1,5 +1,6 @@
-import { readFileSync, statSync, statfsSync, readdirSync } from "node:fs";
+import { readFileSync, statSync, statfsSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 // Docker bind mounts retain the filesystem major:minor pair. Check the
 // underlying device, not a marker file that could also exist on the host root.
@@ -27,4 +28,15 @@ export function requireScratch({ empty = false } = {}) {
     throw new Error("Insufficient encrypted scratch space");
   if (empty && readdirSync(root).length)
     throw new Error("Scratch recovery required");
+}
+
+// Production runs exactly one worker and processes jobs sequentially, so any
+// entry present between jobs is an orphan from a crashed or killed attempt.
+// Its job is recovered from the database lease, never from these files.
+// Remove orphans only after the encrypted mount itself has been verified.
+export function clearScratch() {
+  requireScratch();
+  for (const name of readdirSync("/scratch"))
+    rmSync(join("/scratch", name), { recursive: true, force: true });
+  requireScratch({ empty: true });
 }
