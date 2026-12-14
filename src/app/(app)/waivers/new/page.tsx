@@ -17,7 +17,10 @@ export default function NewWaiverPage() {
   useEffect(() => {
     let timeout: number | undefined;
     try {
-      if (window.sessionStorage.getItem(SCRATCH_BACKUP_KEY)) {
+      // The waivers empty state links here with ?method=upload.
+      if (new URLSearchParams(window.location.search).get("method") === "upload") {
+        timeout = window.setTimeout(() => setPath("upload"), 0);
+      } else if (window.sessionStorage.getItem(SCRATCH_BACKUP_KEY)) {
         timeout = window.setTimeout(() => setPath("scratch"), 0);
       }
     } catch {

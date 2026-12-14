@@ -1,39 +1,123 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { FileUp } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { getOrgCaller } from "@/lib/auth";
 import { EmptyState } from "@/components/empty-state";
 import { DataLoadError } from "@/components/data-load-error";
 import { Button } from "@/components/ui/button";
-import type { WaiverTemplate } from "@/lib/types";
+import { WaiverList } from "@/components/waivers/waiver-list";
 import { getViewerOrgTimezone } from "@/lib/org-timezone";
-import { formatDate } from "@/lib/time";
+import { formatDate, formatDateTime } from "@/lib/time";
+import { roleAtLeast } from "@/lib/permissions";
+import { APP } from "@/lib/config";
+import {
+  SORT_ORDER,
+  WAIVER_PAGE_SIZE,
+  escapeLike,
+  parseWaiverListParams,
+  relativeTime,
+  waiverListHref,
+  type WaiverListParams,
+  type WaiverListRow,
+  type WaiverStatusCounts,
+} from "@/lib/waiver-list";
 
-const STATUS_STYLES: Record<string, string> = {
-  draft: "bg-muted text-foreground/90",
-  published: "bg-success/15 text-success",
-  archived: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
-};
+interface OverviewRow {
+  id: string;
+  name: string;
+  slug: string;
+  status: WaiverListRow["status"];
+  current_version_number: number | null;
+  group_signing_enabled: boolean;
+  version_count: number;
+  signed_count: number;
+  imported_count: number;
+  last_signed_at: string | null;
+  deletable: boolean;
+  updated_at: string;
+}
 
-export default async function WaiversPage() {
-  const timeZone = await getViewerOrgTimezone();
+type Supabase = Awaited<ReturnType<typeof createClient>>;
+
+/** waiver_template_overview() (migration 0034): one org-scoped aggregate query. */
+function overview(supabase: Supabase, q: string, opts: { head?: boolean } = {}) {
+  let query = supabase.rpc("waiver_template_overview", undefined, { count: "exact", head: opts.head });
+  if (q) query = query.ilike("name", `%${escapeLike(q)}%`);
+  return query;
+}
+
+async function loadWaivers(params: WaiverListParams) {
   const supabase = await createClient();
-  const { data: templates, error } = await supabase
-    .from("waiver_templates")
-    .select("*")
-    .order("updated_at", { ascending: false });
+  let page = overview(supabase, params.q);
+  page = params.status === "all" ? page.neq("status", "archived") : page.eq("status", params.status);
+  for (const { column, ascending } of SORT_ORDER[params.sort]) {
+    page = page.order(column, { ascending, nullsFirst: false });
+  }
+  const from = (params.page - 1) * WAIVER_PAGE_SIZE;
+  const [rows, published, draft, archived] = await Promise.all([
+    page.order("id").range(from, from + WAIVER_PAGE_SIZE - 1),
+    overview(supabase, params.q, { head: true }).eq("status", "published"),
+    overview(supabase, params.q, { head: true }).eq("status", "draft"),
+    overview(supabase, params.q, { head: true }).eq("status", "archived"),
+  ]);
+  const error = rows.error ?? published.error ?? draft.error ?? archived.error;
+  const counts: WaiverStatusCounts = {
+    published: published.count ?? 0,
+    draft: draft.count ?? 0,
+    archived: archived.count ?? 0,
+    all: (published.count ?? 0) + (draft.count ?? 0),
+  };
+  return { error, rows: (rows.data ?? []) as OverviewRow[], total: rows.count ?? 0, counts };
+}
 
-  const list = (templates ?? []) as WaiverTemplate[];
+export default async function WaiversPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = parseWaiverListParams(await searchParams);
+  const [timeZone, caller, result] = await Promise.all([
+    getViewerOrgTimezone(),
+    getOrgCaller(),
+    loadWaivers(params),
+  ]);
+
+  const { error, rows, total, counts } = result;
+  const lastPage = Math.max(1, Math.ceil(total / WAIVER_PAGE_SIZE));
+  if (!error && params.page > lastPage) redirect(waiverListHref({ ...params, page: lastPage }));
+
+  const nothingYet = !error && !params.q && counts.all + counts.archived === 0;
+  const now = new Date();
+  const list: WaiverListRow[] = rows.map((r) => ({
+    id: r.id,
+    name: r.name,
+    slug: r.slug,
+    status: r.status,
+    versionNumber: r.current_version_number,
+    groupSigning: r.group_signing_enabled,
+    signedCount: r.signed_count,
+    recordCount: r.signed_count + r.imported_count,
+    lastSignedLabel: r.last_signed_at ? relativeTime(r.last_signed_at, now) : null,
+    lastSignedTitle: r.last_signed_at ? formatDateTime(r.last_signed_at, timeZone) : null,
+    updatedLabel: formatDate(r.updated_at, timeZone),
+    deletable: r.deletable,
+    hasVersions: r.version_count > 0,
+  }));
+  const role = caller?.role ?? "viewer";
 
   return (
     <div>
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Waivers</h1>
-        <Link
-          href="/waivers/new"
-          className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
-        >
-          New waiver
-        </Link>
+        {roleAtLeast(role, "staff") && (
+          <Link
+            href="/waivers/new"
+            className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+          >
+            New waiver
+          </Link>
+        )}
       </div>
 
       {error ? (
@@ -43,91 +127,32 @@ export default async function WaiversPage() {
           title="We couldn't load your waivers"
           description="Your waivers are still safe. Try loading the list again."
         />
-      ) : list.length === 0 ? (
+      ) : nothingYet ? (
         <EmptyState
           className="mt-8"
           icon={FileUp}
           title="The waiver you already use, made digital"
           description="Upload your PDF and AI converts it into a signable form — wording preserved exactly, live in about five minutes."
           action={
-            <Button size="lg" render={<Link href="/waivers/new" />}>
-              Create your first waiver
-            </Button>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button size="lg" render={<Link href="/waivers/new" />}>
+                Create your first waiver
+              </Button>
+              <Button size="lg" variant="outline" render={<Link href="/waivers/new?method=upload" />}>
+                Upload a PDF
+              </Button>
+            </div>
           }
         />
       ) : (
-        <>
-        <div className="mt-6 space-y-3 md:hidden">
-          {list.map((t) => (
-            <article key={t.id} className="rounded-xl border border-border bg-card p-4 shadow-card">
-              <div className="flex items-start justify-between gap-3">
-                <Link href={`/waivers/${t.id}`} className="font-semibold hover:underline">
-                  {t.name}
-                </Link>
-                <span
-                  className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLES[t.status] ?? ""}`}
-                >
-                  {t.status}
-                </span>
-              </div>
-              <div className="mt-3 flex items-center justify-between gap-3 text-sm">
-                <span className="text-muted-foreground">
-                  Updated {formatDate(t.updated_at, timeZone)}
-                </span>
-                <Link
-                  href={t.status === "published" ? `/waivers/${t.id}/share` : `/waivers/${t.id}`}
-                  className="font-semibold underline"
-                >
-                  {t.status === "published" ? "Share" : "Open"}
-                </Link>
-              </div>
-            </article>
-          ))}
-        </div>
-        <div className="mt-6 hidden overflow-hidden rounded-xl border border-border md:block">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-border bg-muted/50 text-muted-foreground">
-              <tr>
-                <th className="px-4 py-3 font-medium">Name</th>
-                <th className="px-4 py-3 font-medium">Status</th>
-                <th className="px-4 py-3 font-medium">Updated</th>
-                <th className="px-4 py-3 font-medium"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.map((t) => (
-                <tr key={t.id} className="border-b border-border/60 last:border-0">
-                  <td className="px-4 py-3">
-                    <Link href={`/waivers/${t.id}`} className="font-medium hover:underline">
-                      {t.name}
-                    </Link>
-                  </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLES[t.status] ?? ""}`}
-                    >
-                      {t.status}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground">
-                    {formatDate(t.updated_at, timeZone)}
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    {t.status === "published" && (
-                      <Link
-                        href={`/waivers/${t.id}/share`}
-                        className="text-sm font-medium underline"
-                      >
-                        Share
-                      </Link>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        </>
+        <WaiverList
+          rows={list}
+          total={total}
+          counts={counts}
+          params={params}
+          role={role}
+          appUrl={(APP.url ?? "").replace(/\/$/, "")}
+        />
       )}
     </div>
   );

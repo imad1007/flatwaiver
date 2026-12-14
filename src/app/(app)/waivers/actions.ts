@@ -119,7 +119,7 @@ export async function saveDraft(templateId: string, rawDraft: unknown, name: str
  * current_version_id at it. Never edits an existing version.
  */
 export async function publishTemplate(templateId: string, rawDraft: unknown, name: string) {
-  await requireOrgRole("staff");
+  const caller = await requireOrgRole("staff");
   const draft = draftContentSchema.parse(rawDraft);
   await requireUsableSubscription();
   if (!draftHasMeaningfulContent(draft)) {
@@ -155,6 +155,15 @@ export async function publishTemplate(templateId: string, rawDraft: unknown, nam
       "Your draft was saved, but publishing failed. Nothing partial went live; try again.",
     );
   }
+
+  await logAudit({
+    orgId: caller.orgId,
+    actorId: caller.userId,
+    actorEmail: caller.email,
+    action: "template.published",
+    target: name.trim() || draft.title,
+    metadata: { template_id: templateId, version: version.version_number },
+  });
 
   revalidatePath(`/waivers/${templateId}`);
   revalidatePath("/waivers");
@@ -197,45 +206,298 @@ export async function sendSigningLink(templateId: string, rawEmail: string) {
   return { ok: true };
 }
 
-/** Archive: stops the public link from resolving. Versions are untouched. */
-export async function archiveTemplate(templateId: string) {
-  await requireOrgRole("staff");
-  const supabase = await createClient();
-  const { data: archivedTemplate, error } = await supabase
-    .from("waiver_templates")
-    .update({ status: "archived", updated_at: new Date().toISOString() })
-    .eq("id", templateId)
-    .select("id")
-    .maybeSingle();
-  if (error || !archivedTemplate) throw new Error("Couldn't archive the waiver.");
-  revalidatePath("/waivers");
-  revalidatePath(`/waivers/${templateId}`);
+// ── List management (waivers page) ───────────────────────────────────────────
+// These return result objects instead of throwing: Next.js hides thrown
+// server-action messages in production, and the list needs the real reason.
+
+type ActionResult<T = object> = ({ ok: true } & T) | { ok: false; error: string };
+
+const idsSchema = z.array(z.string().uuid()).min(1).max(1000);
+
+function failed(error: unknown, fallback: string): { ok: false; error: string } {
+  if (error instanceof z.ZodError) return { ok: false, error: fallback };
+  return { ok: false, error: error instanceof Error && error.message ? error.message : fallback };
 }
 
-/** Re-publish an archived template that already has a current version. */
-export async function unarchiveTemplate(templateId: string) {
-  await requireOrgRole("staff");
-  await requireUsableSubscription();
-  const supabase = await createClient();
-  const { data: tpl, error: lookupError } = await supabase
-    .from("waiver_templates")
-    .select("current_version_id")
-    .eq("id", templateId)
-    .maybeSingle();
-  if (lookupError || !tpl) throw new Error("Waiver not found.");
+async function auditTemplates(
+  caller: { orgId: string; userId: string; email: string },
+  action: string,
+  rows: { id: string; name: string }[],
+  metadata: Record<string, unknown> = {},
+) {
+  await Promise.all(
+    rows.map((row) =>
+      logAudit({
+        orgId: caller.orgId,
+        actorId: caller.userId,
+        actorEmail: caller.email,
+        action,
+        target: row.name,
+        metadata: { template_id: row.id, ...metadata },
+      }),
+    ),
+  );
+}
 
-  const { data: restoredTemplate, error } = await supabase
-    .from("waiver_templates")
-    .update({
-      status: tpl?.current_version_id ? "published" : "draft",
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", templateId)
-    .select("id")
-    .maybeSingle();
-  if (error || !restoredTemplate) throw new Error("Couldn't restore the waiver.");
-  revalidatePath("/waivers");
-  revalidatePath(`/waivers/${templateId}`);
+/**
+ * Archive: stops the public link from resolving and stops new signatures.
+ * Versions and signed waivers are untouched. Owner/admin only (also enforced
+ * by the 0034 status trigger).
+ */
+export async function archiveTemplates(rawIds: string[]): Promise<ActionResult<{ ids: string[] }>> {
+  try {
+    const caller = await requireOrgRole("admin");
+    const ids = idsSchema.parse(rawIds);
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("waiver_templates")
+      .update({ status: "archived", updated_at: new Date().toISOString() })
+      .in("id", ids)
+      .neq("status", "archived")
+      .select("id, name");
+    if (error) return { ok: false, error: "Couldn't archive. Nothing was changed; try again." };
+    await auditTemplates(caller, "template.archived", data ?? []);
+    revalidatePath("/waivers");
+    for (const row of data ?? []) revalidatePath(`/waivers/${row.id}`);
+    return { ok: true, ids: (data ?? []).map((r) => r.id) };
+  } catch (error) {
+    return failed(error, "Couldn't archive. Nothing was changed; try again.");
+  }
+}
+
+/**
+ * Restore archived templates to their previous status: published when they
+ * have a live version (there is no unpublish, so that is the only way they
+ * were published before), otherwise draft.
+ */
+export async function restoreTemplates(rawIds: string[]): Promise<ActionResult<{ ids: string[] }>> {
+  try {
+    const caller = await requireOrgRole("admin");
+    const ids = idsSchema.parse(rawIds);
+    const supabase = await createClient();
+    const { data: rows, error: lookupError } = await supabase
+      .from("waiver_templates")
+      .select("id, name, current_version_id")
+      .in("id", ids)
+      .eq("status", "archived");
+    if (lookupError) return { ok: false, error: "Couldn't restore. Nothing was changed; try again." };
+    const toPublished = (rows ?? []).filter((r) => r.current_version_id);
+    const toDraft = (rows ?? []).filter((r) => !r.current_version_id);
+    // Going back to published re-opens signing, which needs a usable plan.
+    if (toPublished.length) await requireUsableSubscription();
+
+    const now = new Date().toISOString();
+    const restored: { id: string; name: string }[] = [];
+    for (const [status, group] of [["published", toPublished], ["draft", toDraft]] as const) {
+      if (!group.length) continue;
+      const { data, error } = await supabase
+        .from("waiver_templates")
+        .update({ status, updated_at: now })
+        .in("id", group.map((r) => r.id))
+        .eq("status", "archived")
+        .select("id, name");
+      if (error) return { ok: false, error: "Couldn't restore every waiver. Refresh and try again." };
+      restored.push(...(data ?? []));
+    }
+    await auditTemplates(caller, "template.restored", restored);
+    revalidatePath("/waivers");
+    for (const row of restored) revalidatePath(`/waivers/${row.id}`);
+    return { ok: true, ids: restored.map((r) => r.id) };
+  } catch (error) {
+    return failed(error, "Couldn't restore. Nothing was changed; try again.");
+  }
+}
+
+/** Editor entry point (throws, as the editor expects). */
+export async function archiveTemplate(templateId: string) {
+  const result = await archiveTemplates([templateId]);
+  if (!result.ok) throw new Error(result.error);
+}
+
+/** Editor entry point (throws, as the editor expects). */
+export async function unarchiveTemplate(templateId: string) {
+  const result = await restoreTemplates([templateId]);
+  if (!result.ok) throw new Error(result.error);
+}
+
+/**
+ * Delete never-signed, never-published templates in one transaction via
+ * delete_waiver_templates() (migration 0034). The database trigger is the
+ * authority: signed/imported records or published versions are skipped.
+ */
+export async function deleteTemplates(rawIds: string[]): Promise<
+  ActionResult<{ deleted: number; skippedSigned: number; skippedPublished: number }>
+> {
+  try {
+    const caller = await requireOrgRole("admin");
+    const ids = idsSchema.parse(rawIds);
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("delete_waiver_templates", { p_ids: ids });
+    if (error) {
+      return { ok: false, error: error.code === "42501" ? "You don't have permission to delete waivers." : "Couldn't delete. Nothing was changed; try again." };
+    }
+    const rows = (data ?? []) as { template_id: string; template_name: string; outcome: string }[];
+    const deleted = rows.filter((r) => r.outcome === "deleted");
+    await auditTemplates(caller, "template.deleted", deleted.map((r) => ({ id: r.template_id, name: r.template_name })));
+    revalidatePath("/waivers");
+    return {
+      ok: true,
+      deleted: deleted.length,
+      skippedSigned: rows.filter((r) => r.outcome === "has_signatures").length,
+      skippedPublished: rows.filter((r) => r.outcome === "has_versions").length,
+    };
+  } catch (error) {
+    return failed(error, "Couldn't delete. Nothing was changed; try again.");
+  }
+}
+
+export interface MatchingWaiver {
+  id: string;
+  name: string;
+  status: "draft" | "published" | "archived";
+  deletable: boolean;
+  recordCount: number;
+}
+
+/** Every waiver matching the list filters, for "Select all N matching". */
+export async function listMatchingWaivers(rawQ: string, rawStatus: string): Promise<ActionResult<{ rows: MatchingWaiver[] }>> {
+  try {
+    await requireOrgRole("admin");
+    const q = z.string().max(100).parse(rawQ).trim();
+    const status = z.enum(["all", "published", "draft", "archived"]).parse(rawStatus);
+    const supabase = await createClient();
+    let query = supabase
+      .rpc("waiver_template_overview")
+      .select("id, name, status, deletable, signed_count, imported_count");
+    if (q) query = query.ilike("name", `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`);
+    query = status === "all" ? query.neq("status", "archived") : query.eq("status", status);
+    const { data, error } = await query.order("updated_at", { ascending: false }).limit(1000);
+    if (error) return { ok: false, error: "Couldn't select every matching waiver. Try again." };
+    return {
+      ok: true,
+      rows: ((data ?? []) as { id: string; name: string; status: MatchingWaiver["status"]; deletable: boolean; signed_count: number; imported_count: number }[]).map((r) => ({
+        id: r.id,
+        name: r.name,
+        status: r.status,
+        deletable: r.deletable,
+        recordCount: r.signed_count + r.imported_count,
+      })),
+    };
+  } catch (error) {
+    return failed(error, "Couldn't select every matching waiver. Try again.");
+  }
+}
+
+/**
+ * New draft "<name> (copy)" from the current published version (or the
+ * working draft if never published). The original is not modified.
+ */
+export async function duplicateTemplate(templateId: string): Promise<ActionResult<{ templateId: string; name: string }>> {
+  try {
+    const caller = await requireOrgRole("staff");
+    z.string().uuid().parse(templateId);
+    await requireUsableSubscription();
+    const supabase = await createClient();
+    const { data: source, error } = await supabase
+      .from("waiver_templates")
+      .select("name, draft_content, current_version_id, expiry_months, photo_mode, document_display")
+      .eq("id", templateId)
+      .maybeSingle();
+    if (error || !source) return { ok: false, error: "Waiver not found." };
+
+    const name = `${source.name} (copy)`.slice(0, 200);
+    let draft: Record<string, unknown> | null = source.draft_content
+      ? { ...(source.draft_content as Record<string, unknown>) }
+      : null;
+    if (source.current_version_id) {
+      const { data: version, error: versionError } = await supabase
+        .from("template_versions")
+        .select("body, fields, consent_text, minor_mode, signer_language, group_signing_enabled")
+        .eq("id", source.current_version_id)
+        .single();
+      if (versionError || !version) return { ok: false, error: "Couldn't read the published version. Try again." };
+      draft = {
+        title: name,
+        blocks: version.body,
+        fields: version.fields,
+        consent_text: version.consent_text,
+        minor_mode: version.minor_mode,
+        signer_language: version.signer_language ?? "en",
+        group_signing_enabled: version.group_signing_enabled ?? false,
+      };
+    } else if (draft) {
+      draft.title = name;
+    }
+
+    const { data: copy, error: insertError } = await supabase
+      .from("waiver_templates")
+      .insert({
+        org_id: caller.orgId,
+        slug: makeSlug(name),
+        name,
+        status: "draft",
+        draft_content: draft,
+        expiry_months: source.expiry_months,
+        photo_mode: source.photo_mode,
+        document_display: source.document_display,
+      })
+      .select("id")
+      .single();
+    if (insertError || !copy) return { ok: false, error: "Couldn't duplicate the waiver. Try again." };
+
+    await auditTemplates(caller, "template.duplicated", [{ id: copy.id, name }], { source_template_id: templateId, source: source.name });
+    revalidatePath("/waivers");
+    return { ok: true, templateId: copy.id, name };
+  } catch (error) {
+    return failed(error, "Couldn't duplicate the waiver. Try again.");
+  }
+}
+
+/** Rename the template shell. Published versions are never edited. */
+export async function renameTemplate(templateId: string, rawName: string): Promise<ActionResult> {
+  try {
+    const caller = await requireOrgRole("staff");
+    const name = z.string().trim().min(1, "Enter a name.").max(200, "Use 200 characters or fewer.").parse(rawName);
+    const supabase = await createClient();
+    const { data: before } = await supabase.from("waiver_templates").select("name").eq("id", templateId).maybeSingle();
+    const { data, error } = await supabase
+      .from("waiver_templates")
+      .update({ name, updated_at: new Date().toISOString() })
+      .eq("id", templateId)
+      .select("id")
+      .maybeSingle();
+    if (error || !data) return { ok: false, error: "Couldn't rename the waiver. Try again." };
+    await auditTemplates(caller, "template.renamed", [{ id: templateId, name: before?.name ?? name }], { from: before?.name, to: name });
+    revalidatePath("/waivers");
+    revalidatePath(`/waivers/${templateId}`);
+    return { ok: true };
+  } catch (error) {
+    if (error instanceof z.ZodError) return { ok: false, error: error.issues[0]?.message ?? "Enter a valid name." };
+    return failed(error, "Couldn't rename the waiver. Try again.");
+  }
+}
+
+/** Publish a draft from the list using the editor's exact publish flow. */
+export async function publishTemplateFromList(templateId: string): Promise<ActionResult<{ versionNumber: number }>> {
+  try {
+    await requireOrgRole("staff");
+    const supabase = await createClient();
+    const { data: tpl, error } = await supabase
+      .from("waiver_templates")
+      .select("name, status, draft_content")
+      .eq("id", templateId)
+      .maybeSingle();
+    if (error || !tpl) return { ok: false, error: "Waiver not found." };
+    if (tpl.status !== "draft") return { ok: false, error: "Only drafts can be published from here." };
+    const draft = draftContentSchema.safeParse(tpl.draft_content);
+    if (!draft.success || !draftHasMeaningfulContent(draft.data)) {
+      return { ok: false, error: "This draft isn't ready yet. Open the editor to finish it, then publish." };
+    }
+    const result = await publishTemplate(templateId, draft.data, tpl.name);
+    return { ok: true, versionNumber: result.versionNumber };
+  } catch (error) {
+    return failed(error, "Publishing failed. Nothing partial went live; try again.");
+  }
 }
 
 /**

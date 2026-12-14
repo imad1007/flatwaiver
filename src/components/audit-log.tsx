@@ -12,6 +12,12 @@ const ACTION_LABEL: Record<string, string> = {
   "apikey.revoked": "revoked API key",
   "webhook.added": "added webhook",
   "webhook.deleted": "deleted webhook",
+  "template.published": "published waiver",
+  "template.archived": "archived waiver",
+  "template.restored": "restored waiver",
+  "template.deleted": "deleted waiver",
+  "template.duplicated": "duplicated waiver",
+  "template.renamed": "renamed waiver",
 };
 
 function describe(entry: AuditLogEntry): string {
@@ -24,6 +30,10 @@ function describe(entry: AuditLogEntry): string {
     suffix = ` (${String(meta.from)} → ${String(meta.to)})`;
   } else if ((entry.action === "member.invited" || entry.action === "member.joined") && meta.role) {
     suffix = ` as ${String(meta.role)}`;
+  } else if (entry.action === "template.renamed" && meta.to) {
+    suffix = ` to ${String(meta.to)}`;
+  } else if (entry.action === "template.published" && meta.version) {
+    suffix = ` (v${String(meta.version)})`;
   }
   return `${who} ${verb}${target}${suffix}`;
 }
