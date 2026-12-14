@@ -1,0 +1,48 @@
+name: flatwaiver
+services:
+  worker:
+    profiles: [production]
+    image: flatwaiver-transfer:check-d118ba963a1a
+    pull_policy: never
+    user: "${FW_UID:?set service UID}:${FW_GID:?set service GID}"
+    read_only: true
+    init: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: "no"
+    cpus: 1.25
+    mem_limit: 2g
+    memswap_limit: 2g
+    pids_limit: 96
+    stop_grace_period: 90s
+    ulimits:
+      core: 0
+    environment:
+      FLATWAIVER_ACTIVATED: "${FLATWAIVER_ACTIVATED:-no}"
+      FLATWAIVER_WORKER_MODE: vps
+      NEXT_PUBLIC_SUPABASE_URL: https://uyzmhibyegdkacpouqvx.supabase.co
+      TMPDIR: /scratch
+      NODE_OPTIONS: --max-old-space-size=1280
+    volumes:
+      - type: bind
+        source: /opt/flatwaiver/scratch/jobs
+        target: /scratch
+        bind: {create_host_path: false}
+    secrets: [service_role]
+    tmpfs: ["/tmp:size=8m,mode=1777,noexec,nosuid,nodev"]
+    networks: [transfers]
+    logging:
+      driver: local
+      options: {max-size: "5m", max-file: "3"}
+    healthcheck:
+      test: ["CMD", "node", "-e", "const fs=require('fs'),s=fs.statfsSync('/');process.exit(s.bavail*s.bsize>=5*1024**3 && Date.now()-fs.statSync('/tmp/heartbeat').mtimeMs<180000?0:1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+networks:
+  transfers:
+    name: flatwaiver-transfers
+    external: true
+secrets:
+  service_role:
+    file: /opt/flatwaiver/secrets/service_role

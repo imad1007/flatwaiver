@@ -488,6 +488,8 @@ async function immutableFile(
     // A prior attempt may have uploaded before its database transaction. Only
     // reuse the object if the bytes are identical; never overwrite evidence.
     const existing = await download(db, bucket, path, job.org_id, directory);
+    // Keep only one retry comparison copy on disk at a time.
+    await rm(existing.local);
     if (existing.hash !== file.hash) throw error;
   }
   return path;
@@ -1017,12 +1019,28 @@ export async function cleanupTransfers(db) {
 }
 export async function processNextTransfer(
   db,
-  { signal, timeoutMs = JOB_TIMEOUT_MS, heartbeatMs = 30000 } = {},
+  { signal, timeoutMs = JOB_TIMEOUT_MS, heartbeatMs = 30000, smoke } = {},
 ) {
   signal?.throwIfAborted();
-  checked(await db.rpc("recover_data_jobs"));
-  const jobs = checked(await db.rpc("claim_data_job"));
-  const job = jobs?.[0];
+  let job;
+  if (smoke !== undefined) {
+    // Compare and set a single unleased job. Never touch the global queue.
+    const target = () => db.from("data_jobs");
+    const scoped = (q) => q.eq("org_id", smoke.org).eq("id", smoke.job)
+      .in("status", ["queued", "ready"]).is("lease_token", null)
+      .is("leased_until", null).lt("attempts", 5).gt("expires_at", new Date().toISOString());
+    const row = checked(await scoped(target().select("*")).maybeSingle());
+    if (!row) return false;
+    job = checked(await scoped(target().update({
+      lease_token: randomUUID(),
+      leased_until: new Date(Date.now() + 120000).toISOString(),
+      attempts: row.attempts + 1,
+      status: row.direction === "export" || row.confirmed_at ? "processing" : "queued",
+    })).eq("attempts", row.attempts).eq("status", row.status).select("*").maybeSingle());
+  } else {
+    checked(await db.rpc("recover_data_jobs"));
+    job = checked(await db.rpc("claim_data_job"))?.[0];
+  }
   if (!job) return false;
   let base;
   const lost = new AbortController();
@@ -1073,7 +1091,7 @@ export async function processNextTransfer(
       else await prepareImport(db, job, base);
     });
   } catch (error) {
-    console.error("Data transfer failed", job.id, error.message);
+    console.error("Data transfer failed");
     try {
       await patchJob(db, job, {
         status: "failed",
@@ -1084,7 +1102,6 @@ export async function processNextTransfer(
     } catch {
       console.error(
         "Could not mark transfer failed; its lease will expire",
-        job.id,
       );
     }
   } finally {

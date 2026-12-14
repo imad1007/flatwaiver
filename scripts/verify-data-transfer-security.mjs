@@ -60,7 +60,14 @@ try {
     "insert into profiles values($1,$2,'owner','a@test.test'),($3,$4,'owner','b@test.test')",
     [ownerA, a, ownerB, b],
   );
-  const leased = await jobs();
+  const other = await jobs();
+  const probe = await jobs();
+  const restricted = { ...db, rpc: () => { throw new Error("Global RPC called"); } };
+  assert.equal(await processNextTransfer(restricted, { smoke: { org: b, job: probe.id } }), false);
+  assert.equal(await processNextTransfer(restricted, { smoke: { org: a, job: probe.id } }), true);
+  assert.equal((await get(probe.id)).status, "completed");
+  assert.equal((await get(other.id)).attempts, 0);
+  const leased = other;
   const claims = await Promise.all([
     db.rpc("claim_data_job"),
     db.rpc("claim_data_job"),

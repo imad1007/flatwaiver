@@ -24,6 +24,11 @@ export async function testDatabase() {
   await pg.exec(
     await readFile("supabase/migrations/0018_data_transfers.sql", "utf8"),
   );
+  // Reproduce the incomplete production schema in this in-memory database.
+  const repair = await readFile("supabase/migrations/0035_restore_transfer_rpcs.sql", "utf8");
+  await pg.exec("drop function public.recover_data_jobs(), public.begin_data_cleanup(uuid)");
+  await pg.exec(repair);
+  await pg.exec(repair); // Also exercise a database with both functions present.
   const objects = new Map();
   const server = createServer((req, res) => {
     const key = decodeURIComponent(req.url.slice(1));
