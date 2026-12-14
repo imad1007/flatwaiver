@@ -2,7 +2,7 @@ name: flatwaiver
 services:
   worker:
     profiles: [production]
-    image: flatwaiver-transfer:check-d118ba963a1a
+    image: flatwaiver-transfer:check-e5dce1d2d50f
     pull_policy: never
     user: "${FW_UID:?set service UID}:${FW_GID:?set service GID}"
     read_only: true
