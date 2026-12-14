@@ -1,0 +1,13 @@
+[Unit]
+Description=FlatWaiver encrypted transfer scratch (fresh key each boot)
+After=local-fs.target
+Before=docker.service
+ConditionPathIsDirectory=/opt/flatwaiver/scratch
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/flatwaiver-scratch-boot
+
+[Install]
+WantedBy=multi-user.target

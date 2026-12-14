@@ -1,0 +1,12 @@
+**
+!package.json
+!package-lock.json
+!scripts/data-transfer-worker.mjs
+!scripts/lib/data-transfer-worker.mjs
+!scripts/lib/data-transfer-io.mjs
+!scripts/lib/data-transfer-runtime.mjs
+!scripts/lib/worker-scratch.mjs
+!src/lib/csv.ts
+!src/lib/waiver-schema.ts
+!src/lib/storage-path.ts
+!src/lib/data-transfer-core.mjs
